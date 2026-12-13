@@ -1,0 +1,536 @@
+/**
+ * Run: bun test ./skills/project-cashflows
+ * Accept new text snapshots after reading the diff: UPDATE_SNAPSHOTS=1 bun test ./skills/project-cashflows
+ *
+ * Tests say what a user wants; `Solomon` (the protocol) knows how to do it by
+ * running the real command line against real files. Nothing is mocked.
+ */
+import { afterEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseYaml, type Node } from "./solomon.ts";
+
+const CLI = join(import.meta.dir, "solomon.ts");
+const SNAPSHOTS = join(import.meta.dir, "snapshots");
+const TODAY = "2026-12-13"; // a Sunday
+
+// ───────────────────────────── protocol ─────────────────────────────
+
+const dirs: string[] = [];
+afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+class Solomon {
+  dir = mkdtempSync(join(tmpdir(), "solomon-"));
+  today = TODAY;
+  constructor(file?: string) {
+    dirs.push(this.dir);
+    if (file !== undefined) this.givenFile(file);
+  }
+  givenFile(content: string, name = "solomon.yaml") {
+    writeFileSync(join(this.dir, name), content);
+    return this;
+  }
+  onDay(today: string) {
+    this.today = today;
+    return this;
+  }
+  file(name = "solomon.yaml") {
+    return readFileSync(join(this.dir, name), "utf8");
+  }
+  run(...args: string[]) {
+    const p = Bun.spawnSync(["bun", CLI, ...args, "--today", this.today], { cwd: this.dir });
+    return { code: p.exitCode, stdout: p.stdout.toString(), stderr: p.stderr.toString() };
+  }
+  private json(...args: string[]) {
+    const r = this.run(...args, "--format", "json");
+    if (r.code !== 0) throw new Error(`solomon ${args.join(" ")} failed:\n${r.stderr}`);
+    return JSON.parse(r.stdout);
+  }
+  project(...args: string[]) {
+    return this.json("project", ...args);
+  }
+  explain(...args: string[]) {
+    return this.json("explain", ...args);
+  }
+  move(name: string, from: string, to: string) {
+    return this.run("move", name, from, to);
+  }
+  skip(name: string, date: string) {
+    return this.run("skip", name, date);
+  }
+  /** Every date and amount a rule will produce. */
+  datesOf(name: string, ...args: string[]): string[] {
+    return this.json("explain", name, "--verbose", ...args).upcoming.map((u: { date: string }) => u.date);
+  }
+  /** What the tool says is wrong, one "line N: problem" each. */
+  problems(command = "project"): string[] {
+    const r = this.run(command, "--format", "json");
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe("");
+    return JSON.parse(r.stderr).errors.map((e: { line?: number; problem: string }) => `${e.line ? `line ${e.line}: ` : ""}${e.problem}`);
+  }
+}
+
+const solomon = (file: string) => new Solomon(file);
+const lines = (...l: string[]) => l.join("\n") + "\n";
+
+/** A small household: $1,000 in checking, pay every other Friday, rent on the 1st. */
+const BASIC = lines(
+  "checking: 1000 as of 2026-12-13",
+  "set_aside: 100",
+  "income:",
+  "  Pay: { amount: 1000, every: 2 weeks from 2026-12-18 }",
+  "expenses:",
+  "  Rent: { amount: 1200, every: month on 1 }",
+);
+
+// ────────────────────────────── free money ──────────────────────────────
+
+describe("free money", () => {
+  test("is the lowest upcoming balance, less the set aside", () => {
+    // 1000, +1000 on Dec 18, -1200 on Jan 1 (payday too, but money leaves first)
+    const r = solomon(BASIC).project();
+    expect(r.free_today).toBe(700);
+    expect(r.limited_by).toEqual({ date: "2027-01-01", by: "Rent" });
+  });
+
+  test("a far-off large expense holds money back today", () => {
+    const r = solomon(BASIC + "  Tuition:\n    on: { 2027-03-15: 6000 }\n").project();
+    expect(r.limited_by).toMatchObject({ by: "Rent", date: "2027-04-01", biggest_cost_before: { name: "Tuition" } });
+    expect(r.free_today).toBeLessThan(700);
+  });
+
+  test("grows in steps, with the wait between them", () => {
+    const [first, second] = solomon(BASIC).project().free_over_time;
+    expect(first).toMatchObject({ from: TODAY, free: 700, gained: null });
+    expect(second.from).toBe("2027-01-01");
+    expect(second.wait_days).toBeGreaterThan(0);
+    expect(second.gained).toBe(second.free - 700);
+  });
+
+  test("--afford gives the first day that much is free", () => {
+    const app = solomon(BASIC);
+    expect(app.project("--afford", "700").afford.on).toBe(TODAY);
+    const later = app.project("--afford", "1500").afford.on;
+    expect(later > TODAY).toBe(true);
+    expect(app.project("--afford", "999999").afford.on).toBeNull();
+  });
+
+  test("says when today's number counts on money that has not arrived", () => {
+    expect(solomon(BASIC).project().relies_on).toEqual({ name: "Pay", date: "2026-12-18", amount: 1000, free_today_without_it: -300 });
+  });
+
+  test("--afford says when the money is only there after that day's income", () => {
+    const app = solomon(BASIC);
+    expect(app.run("project", "--afford", "700").stdout).toContain("Yes, today");
+    expect(app.run("project", "--afford", "1500").stdout).toMatch(/Not yet\. From .*, once that day's income is in/);
+  });
+
+  test("warns when the balance will run out", () => {
+    const app = solomon(lines("checking: 500 as of 2026-12-13", "set_aside: 100", "expenses:", "  Rent: { amount: 300, every: month on 1 }"));
+    const r = app.project();
+    expect(r.shortfall).toMatchObject({ below_set_aside_on: "2027-02-01", below_zero_on: "2027-02-01", spending_exceeds_income: true });
+    expect(app.run("project").stderr).toContain("warning: your balance is projected to go BELOW ZERO on 2027-02-01");
+  });
+
+  test("looking further only changes how much is shown, not free today", () => {
+    const app = solomon(BASIC);
+    const far = app.project("--years", "5");
+    expect(far.free_today).toBe(app.project().free_today);
+    expect(far.yearly).toHaveLength(5);
+  });
+});
+
+// ─────────────────────────────── schedules ───────────────────────────────
+
+const withRule = (every: string, extra = "") =>
+  lines("checking: 100000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Bill:", "    amount: 1", `    every: ${every}`) + extra;
+
+describe("schedules", () => {
+  const first = (every: string, n: number, extra = "") => solomon(withRule(every, extra)).datesOf("Bill").slice(0, n);
+
+  test.each([
+    ["week on fri", ["2026-12-18", "2026-12-25", "2027-01-01"]],
+    ["week on mon, thu", ["2026-12-14", "2026-12-17", "2026-12-21"]],
+    ["2 weeks from 2026-12-18", ["2026-12-18", "2027-01-01", "2027-01-15"]],
+    ["2 weeks from 2020-01-10", ["2026-12-18", "2027-01-01", "2027-01-15"]],
+    ["month on 1, 15", ["2026-12-15", "2027-01-01", "2027-01-15"]],
+    ["month on 31", ["2026-12-31", "2027-01-31", "2027-02-28"]],
+    ["month on last", ["2026-12-31", "2027-01-31", "2027-02-28"]],
+    ["month on 30, last", ["2026-12-30", "2026-12-31", "2027-01-30"]],
+    ["3 months from 2027-03-25", ["2027-03-25", "2027-06-25", "2027-09-25"]],
+    ["3 months from 2026-03-25", ["2026-12-25", "2027-03-25", "2027-06-25"]],
+    ["2 months on last from 2027-02-28", ["2027-02-28", "2027-04-30", "2027-06-30"]],
+    ["month on 5 from 2027-03-01", ["2027-03-05", "2027-04-05", "2027-05-05"]],
+  ])("%s", (every, dates) => {
+    expect(first(every, dates.length)).toEqual(dates);
+  });
+
+  test("yearly on Feb 29 falls on the 28th in ordinary years", () => {
+    expect(solomon(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2027-02-28");
+    expect(solomon(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2028-02-29");
+  });
+
+  test("every 2 years keeps its anchor", () => {
+    expect(solomon(withRule("2 years from 2025-04-15")).datesOf("Bill", "--years", "3")).toEqual(["2027-04-15", "2029-04-15"]);
+  });
+
+  test("until and times end a schedule", () => {
+    expect(solomon(withRule("month on 1", "    until: 2027-02-01\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
+    expect(solomon(withRule("month on 1 from 2026-11-01", "    times: 4\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
+  });
+
+  test("the same dates come out whatever day you ask", () => {
+    const file = (asOf: string) => withRule("2 weeks from 2026-01-02").replace("2026-12-13", asOf);
+    const early = solomon(file("2026-12-13")).datesOf("Bill");
+    const later = solomon(file("2027-01-20")).onDay("2027-01-20").datesOf("Bill");
+    expect(early.filter((d) => d >= "2027-01-20").slice(0, 5)).toEqual(later.slice(0, 5));
+  });
+
+  test("skip removes one, change re-prices one, move reschedules one", () => {
+    const app = solomon(withRule("month on 1", "    skip: [2027-01-01]\n    change: { 2027-02-01: 5 }\n    move: { 2027-02-01: 2027-02-09 }\n"));
+    expect(app.explain("Bill").upcoming.slice(0, 2)).toEqual([
+      { date: "2027-02-09", amount: -5 },
+      { date: "2027-03-01", amount: -1 },
+    ]);
+  });
+
+  test("an overdue item moved forward still happens", () => {
+    const app = solomon(withRule("month on 1", "    move: { 2026-12-01: 2026-12-20 }\n"));
+    expect(app.datesOf("Bill")[0]).toBe("2026-12-20");
+  });
+});
+
+// ─────────────────────────────── priorities ───────────────────────────────
+
+const PRIORITIES = lines(
+  "checking: 5000 as of 2026-12-13",
+  "set_aside: 1000",
+  "income:",
+  "  Pay: { amount: 2000, every: month on 1 }",
+  "expenses:",
+  "  Rent: { amount: 1000, every: month on 5, essential: true }",
+  "priorities:",
+  "  - fund: Starter",
+  "    target: 1000",
+  "    saved: 500 as of 2026-12-13",
+  "  - debt: Card",
+  "    balance: 3000 as of 2026-12-13",
+  "    apr: 24%",
+  "    pay: 100",
+  "    every: month on 20",
+  "  - goal: Trip",
+  "    target: 2000",
+  "    saved: 0 as of 2026-12-13",
+  "    save: 100",
+  "    every: month on 2",
+);
+
+describe("priorities", () => {
+  test("sends free money down the list, filling each before the next", () => {
+    const r = solomon(PRIORITIES).project("--verbose");
+    const order = r.transfers.map((t: { to: string }) => t.to).filter((to: string, i: number, all: string[]) => all[i - 1] !== to);
+    expect(order).toEqual(["Starter", "Card", "Trip"]);
+    expect(r.transfers[0]).toEqual({ date: TODAY, amount: 500, to: "Starter" });
+  });
+
+  test("after making today's suggested transfer, nothing more is free and nothing dips", () => {
+    const app = solomon(PRIORITIES);
+    const [first] = app.project().transfers;
+    const free = app.project().free_today;
+    expect(free).toBeGreaterThan(first.amount); // the rest of today's money goes to the next item
+    const sent = app
+      .project()
+      .transfers.filter((t: { date: string }) => t.date === TODAY);
+    const to = (name: string) => sent.filter((t: { to: string }) => t.to === name).reduce((a: number, t: { amount: number }) => a + t.amount, 0);
+    app.givenFile(
+      PRIORITIES.replace("checking: 5000", `checking: ${5000 - to("Starter") - to("Card") - to("Trip")}`)
+        .replace("saved: 500 ", `saved: ${500 + to("Starter")} `)
+        .replace("balance: 3000 ", `balance: ${3000 - to("Card")} `)
+        .replace("saved: 0 ", `saved: ${to("Trip")} `),
+    );
+    const after = app.project();
+    expect(after.free_today).toBe(0);
+    expect(after.shortfall.below_set_aside_on).toBeNull();
+  });
+
+  test("shows finishing sooner when priorities are followed", () => {
+    const card = solomon(PRIORITIES).project().finish_dates.find((f: { name: string }) => f.name === "Card");
+    expect(card.following_priorities < card.as_written).toBe(true);
+  });
+
+  test("compares what putting today's free money on each item does", () => {
+    const options = solomon(PRIORITIES).project().options_for_free_money;
+    const card = options.find((o: { toward: string }) => o.toward === "Card");
+    expect(card.months_sooner).toBeGreaterThan(0);
+    expect(card.interest_saved).toBeGreaterThan(0);
+  });
+
+  test("a debt's payments stop when it is paid off, with the last one trimmed", () => {
+    const app = solomon(
+      lines("checking: 5000 as of 2026-12-13", "set_aside: 0", "priorities:", "  - debt: Loan", "    balance: 250 as of 2026-12-13", "    apr: 0%", "    pay: 100", "    every: month on 1"),
+    );
+    expect(app.explain("Loan").upcoming.map((u: { amount: number }) => u.amount)).toEqual([-100, -100, -50]);
+  });
+
+  test("emergency costs count only essential items, and size a months-based fund", () => {
+    const r = solomon(PRIORITIES.replace("target: 1000\n", "months: 3\n")).project();
+    expect(r.emergency_costs.map((c: { cost: number }) => c.cost)).toEqual([1000, 3000, 6000, 12000]);
+    expect(r.finish_dates[0]).toMatchObject({ name: "Starter", target: 3000 });
+  });
+
+  test("biggest items are ranked by their 12 month total; --verbose lists all", () => {
+    const many = BASIC + ["a", "b", "c", "d", "e", "f"].map((n, i) => `  ${n}: { amount: ${i + 1}, every: month on 3 }\n`).join("");
+    const short = solomon(many).project().biggest_next_12_months;
+    expect(short.money_out.map((m: { name: string }) => m.name)).toEqual(["Rent", "f", "e", "d", "c"]);
+    expect(short.money_out_hidden).toBe(2);
+    expect(solomon(many).project("--verbose").biggest_next_12_months.money_out).toHaveLength(7);
+  });
+});
+
+// ─────────────────────────────── staleness ───────────────────────────────
+
+describe("stale balances", () => {
+  test("stops when something was due, and says what balance to expect", () => {
+    const app = solomon(BASIC).onDay("2026-12-20");
+    const r = app.run("project");
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain("Pay +1,000 (2026-12-18)");
+    expect(r.stderr).toContain("Expected balance is 2,000");
+  });
+
+  test("only warns when nothing was due", () => {
+    const r = solomon(BASIC).onDay("2026-12-15").run("project");
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("2 days old");
+  });
+
+  test("each debt balance carries its own date", () => {
+    const app = solomon(PRIORITIES.replace("checking: 5000 as of 2026-12-13", "checking: 5000 as of 2026-12-22")).onDay("2026-12-22");
+    expect(app.problems().join()).toContain("stale: Card is as of 2026-12-13");
+  });
+
+  test("an item on the balance date is counted as still to come, with a warning", () => {
+    const r = solomon(BASIC.replace("2 weeks from 2026-12-18", "2 weeks from 2026-12-13")).run("project");
+    expect(r.stderr).toContain("Pay is scheduled on 2026-12-13");
+  });
+
+  test("a balance from the future is an error", () => {
+    expect(solomon(BASIC).onDay("2026-12-01").problems()[0]).toContain("after today");
+  });
+});
+
+// ──────────────────────────────── editing ────────────────────────────────
+
+const COMMENTED = lines(
+  "# household",
+  "checking: 9000 as of 2026-12-13",
+  "set_aside: 0",
+  "expenses:",
+  "  Rent:            # landlord",
+  "    amount: 1200",
+  "    every: month on 1",
+  "  Gym: { amount: 45, every: month on 5 }  # cancel?",
+  "",
+  "  Car wash:",
+  "    amount: 10",
+  "    every: week on sat",
+  "    skip:",
+  "      - 2026-12-19  # away",
+);
+
+describe("move and skip", () => {
+  test("move adds only the line it needs and keeps comments", () => {
+    const app = solomon(COMMENTED);
+    const r = app.move("Rent", "2027-01-01", "2027-01-08");
+    expect(r.code).toBe(0);
+    expect(app.file()).toBe(COMMENTED.replace("    every: month on 1\n", "    every: month on 1\n    move: { 2027-01-01: 2027-01-08 }\n"));
+    expect(app.datesOf("Rent")[0]).toBe("2027-01-08");
+  });
+
+  test("moving it again updates the entry; moving it back removes it", () => {
+    const app = solomon(COMMENTED);
+    app.move("rent", "2027-01-01", "2027-01-08");
+    app.move("Rent", "2027-01-08", "2027-01-12");
+    expect(app.file()).toContain("move: { 2027-01-01: 2027-01-12 }");
+    app.move("Rent", "2027-01-12", "2027-01-01");
+    expect(app.file()).toBe(COMMENTED);
+  });
+
+  test("works on one-line rules and block lists", () => {
+    const app = solomon(COMMENTED);
+    app.skip("Gym", "2027-01-05");
+    app.skip("Car wash", "2026-12-26");
+    expect(app.file()).toContain("Gym: { amount: 45, every: month on 5, skip: [2027-01-05] }  # cancel?");
+    expect(app.file()).toContain("      - 2026-12-19  # away\n      - 2026-12-26\n");
+  });
+
+  test("skipping a moved item replaces the move", () => {
+    const app = solomon(COMMENTED);
+    app.move("Rent", "2027-01-01", "2027-01-08");
+    app.skip("Rent", "2027-01-08");
+    expect(app.file()).not.toContain("move:");
+    expect(app.file()).toContain("skip: [2027-01-01]");
+  });
+
+  test("fails, and leaves the file alone, when nothing is on that date", () => {
+    const app = solomon(COMMENTED);
+    const r = app.move("Rent", "2027-01-02", "2027-01-08");
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("Rent has nothing on 2027-01-02");
+    expect(r.stderr).toContain("2027-01-01");
+    expect(app.file()).toBe(COMMENTED);
+  });
+
+  test("can reschedule an overdue item in a stale file", () => {
+    const app = solomon(BASIC).onDay("2026-12-20");
+    expect(app.move("Pay", "2026-12-18", "2026-12-21").code).toBe(0);
+    expect(app.project().free_today).toBe(700);
+  });
+
+  test("suggests a name", () => {
+    expect(solomon(COMMENTED).skip("Rnet", "2027-01-01").stderr).toContain('Did you mean "Rent"?');
+  });
+});
+
+// ──────────────────────────────── bad files ────────────────────────────────
+
+describe("crazy edits are reported by line", () => {
+  const OK = ["checking: 100 as of 2026-12-13", "expenses:", "  Rent:", "    amount: 10", "    every: month on 1"];
+  const edit = (index: number, line: string) => lines(...OK.map((l, i) => (i === index ? line : l)));
+
+  test.each([
+    ["duplicate name", lines(...OK, "  Rent:", "    amount: 2"), 'line 6: "Rent" is already defined on line 3'],
+    ["tab indent", edit(3, "\tamount: 10"), "line 4: tab used for indentation"],
+    ["bad indent", edit(4, "   every: month on 1"), "line 5: indentation does not line up"],
+    ["missing colon", edit(3, "    amount 10"), "line 4: expected"],
+    ["unclosed brace", edit(4, "    every: month on 1\n    move: { 2027-01-01: 2027-01-02"), "line 6: unclosed"],
+    ["unclosed quote", edit(2, '  "Rent:'), "line 3"],
+    ["typo in a key", edit(3, "    amout: 10"), 'line 4: unknown key "amout"'],
+    ["dollar sign", edit(3, "    amount: $10"), "line 4: amount should be a plain number"],
+    ["negative amount", edit(3, "    amount: -10"), "line 4: amount must be more than 0"],
+    ["impossible date", edit(0, "checking: 100 as of 2026-02-30"), "line 1: the date in checking balance"],
+    ["balance without date", edit(0, "checking: 100"), "line 1: checking balance needs an amount and the date"],
+    ["unknown schedule", edit(4, "    every: fortnightly"), 'line 5: cannot read the schedule "fortnightly"'],
+    ["interval without from", edit(4, "    every: 2 weeks"), 'line 5: "2 weeks" needs "from <date>"'],
+    ["weekday with interval", edit(4, "    every: 2 weeks on fri from 2026-12-18"), 'line 5: leave out "on fri"'],
+    ["ambiguous month end", edit(4, "    every: 2 months from 2027-04-30"), 'line 5: "from 2027-04-30" is near the end of a month'],
+    ["times without from", edit(4, "    every: month on 1\n    times: 3"), 'line 6: "times" needs'],
+    ["skip of a non-date", edit(4, "    every: month on 1\n    skip: [2027-01-02]"), "line 6: Rent is not scheduled on 2027-01-02"],
+    ["anchor syntax", edit(3, "    amount: &a 10"), 'line 4: "&" at the start of a value is not supported'],
+    ["name used twice across sections", lines(...OK, "income:", "  rent: { amount: 5, every: month on 1 }"), "line"],
+  ])("%s", (_, file, expected) => {
+    expect(solomon(file).problems().join(" | ")).toContain(expected);
+  });
+
+  test("reports every schema problem at once", () => {
+    const file = lines(...OK, "priorities:", "  - debt: Loan", "    balance: 10 as of 2026-12-13");
+    expect(solomon(file.replace("amount: 10", "amount: ten")).problems().length).toBeGreaterThan(1);
+  });
+
+  test("text errors name the file and line and say how to fix it", () => {
+    const r = solomon(edit(3, "    amout: 10")).run("project");
+    expect(r.stderr).toContain("error: solomon.yaml:4:");
+    expect(r.stderr).toContain('fix: Did you mean "amount"?');
+  });
+
+  test("a missing file says so", () => {
+    expect(new Solomon().problems()[0]).toContain("there is no file");
+  });
+
+  test("usage mistakes exit 2", () => {
+    const app = solomon(BASIC);
+    for (const args of [["projct"], ["project", "--yaers", "2"], ["move", "Rent"], ["explain", "--afford", "5"]]) expect(app.run(...args).code).toBe(2);
+  });
+});
+
+describe("warnings", () => {
+  test("flags a debt payment also listed as an expense", () => {
+    const file = PRIORITIES.replace("expenses:\n", "expenses:\n  Card payment: { amount: 100, every: month on 20 }\n");
+    expect(solomon(file).run("project").stderr).toContain("Card payment and Card have the same amount and schedule");
+  });
+
+  test("appear on stderr and in the structured result", () => {
+    const app = solomon(BASIC.replace("set_aside: 100\n", ""));
+    expect(app.run("project").stderr).toContain("warning: no set_aside");
+    expect(app.project().warnings.join()).toContain("no set_aside");
+  });
+});
+
+// The file format is a subset of YAML: a standard parser must read the same values.
+test("the parser agrees with a standard YAML parser", () => {
+  const plain = (n: Node): unknown =>
+    n.kind === "scalar" ? n.value : n.kind === "list" ? n.items.map(plain) : Object.fromEntries(n.entries.map((e) => [e.key, plain(e.node)]));
+  const text = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(text) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, text(x)])) : v === null ? null : String(v);
+  const tricky = lines('"Quoted: name": "a # b"', "it's: fine  # comment", "l:", "- a: 1", "  b: [x, 'y, z']", "- c", "flow: { k: v, n: { m: 2027-01-01 } }", "empty:");
+  for (const file of [BASIC, PRIORITIES, COMMENTED, tricky]) expect(plain(parseYaml(file))).toEqual(text(Bun.YAML.parse(file)));
+});
+
+// ───────────────────────────── other formats ─────────────────────────────
+
+describe("output formats", () => {
+  test("yaml carries the same data as json", () => {
+    const app = solomon(PRIORITIES);
+    const yaml = Bun.YAML.parse(app.run("project", "--format", "yaml").stdout);
+    expect(yaml).toEqual(app.project());
+  });
+
+  test("json and yaml shapes", () => {
+    const app = solomon(BASIC);
+    expect(app.project()).toMatchSnapshot();
+    expect(app.run("explain", "--format", "yaml").stdout).toMatchSnapshot();
+  });
+
+  test("writes a chart and CSV files", () => {
+    const app = solomon(BASIC);
+    const { files } = app.project();
+    for (const f of Object.values(files) as string[]) expect(existsSync(join(app.dir, f))).toBe(true);
+    expect(app.file(files.chart)).toContain("<svg");
+  });
+});
+
+// ───────────────────────────── text snapshots ─────────────────────────────
+// snapshots/<name>.txt: the input file, the command and exactly what a user sees.
+// These are the ones to read and critique.
+
+const REVIEW: [name: string, file: string, args?: string[], today?: string][] = [
+  ["help", "", ["--help"]],
+  ["steady-household", BASIC],
+  ["full-plan", readFileSync(join(import.meta.dir, "example.yaml"), "utf8")],
+  ["full-plan-verbose", readFileSync(join(import.meta.dir, "example.yaml"), "utf8"), ["project", "--verbose"]],
+  ["priorities", PRIORITIES],
+  ["far-ahead", PRIORITIES, ["project", "--years", "10"]],
+  ["afford-later", BASIC, ["project", "--afford", "2000"]],
+  ["afford-never", BASIC, ["project", "--afford", "99999"]],
+  ["running-out", lines("checking: 900 as of 2026-12-13", "set_aside: 200", "income:", "  Gig: { amount: 100, every: month on 1 }", "expenses:", "  Rent: { amount: 500, every: month on 3 }")],
+  ["nothing-free", lines("checking: 300 as of 2026-12-13", "set_aside: 500", "income:", "  Pay: { amount: 900, every: month on 1 }", "expenses:", "  Rent: { amount: 800, every: month on 3 }", "priorities:", "  - goal: Trip", "    target: 500", "    saved: 0 as of 2026-12-13")],
+  ["stale", PRIORITIES, ["project"], "2027-01-06"],
+  ["broken-file", lines("checking: $300", "expenses:", "  Rent:", "    amout: 800", "    every: monthly", "  Gym:", "    amount: 1,000", "    every: 2 weeks")],
+  ["explain-free", BASIC, ["explain"]],
+  ["explain-item", PRIORITIES, ["explain", "Card"]],
+  ["move", BASIC, ["move", "Rent", "2027-01-01", "2027-01-08"]],
+  ["move-nothing-there", BASIC, ["move", "Rent", "2027-01-02", "2027-01-08"]],
+];
+
+describe("what a user reads", () => {
+  test.each(REVIEW)("%s", (name, file, args = ["project"], today = TODAY) => {
+    const app = new Solomon(file || undefined).onDay(today);
+    const r = app.run(...args);
+    const shown = lines(
+      `$ solomon ${args.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}    (today: ${today}, exit ${r.code})`,
+      ...(file ? ["", "──── solomon.yaml ────", file.trimEnd()] : []),
+      ...(r.stderr ? ["", "──── stderr ────", r.stderr.trimEnd()] : []),
+      ...(r.stdout ? ["", "──── stdout ────", r.stdout.trimEnd()] : []),
+    );
+    const path = join(SNAPSHOTS, `${name}.txt`);
+    if (process.env.UPDATE_SNAPSHOTS) {
+      mkdirSync(SNAPSHOTS, { recursive: true });
+      writeFileSync(path, shown);
+    }
+    expect(existsSync(path), `no snapshot yet; run with UPDATE_SNAPSHOTS=1`).toBe(true);
+    expect(shown).toBe(readFileSync(path, "utf8"));
+  });
+});

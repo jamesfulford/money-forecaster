@@ -1,0 +1,31 @@
+$ solomon project    (today: 2027-01-06, exit 1)
+
+──── solomon.yaml ────
+checking: 5000 as of 2026-12-13
+set_aside: 1000
+income:
+  Pay: { amount: 2000, every: month on 1 }
+expenses:
+  Rent: { amount: 1000, every: month on 5, essential: true }
+priorities:
+  - fund: Starter
+    target: 1000
+    saved: 500 as of 2026-12-13
+  - debt: Card
+    balance: 3000 as of 2026-12-13
+    apr: 24%
+    pay: 100
+    every: month on 20
+  - goal: Trip
+    target: 2000
+    saved: 0 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+──── stderr ────
+error: solomon.yaml:1: stale: checking is as of 2026-12-13. Expected since then: Card -100 (2026-12-20), Pay +2,000 (2027-01-01), Trip -100 (2027-01-02), Rent -1,000 (2027-01-05)
+  fix: Expected balance is 5,800. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.
+error: solomon.yaml:11: stale: Card is as of 2026-12-13. Expected since then: Card -100 (2026-12-20)
+  fix: Expected balance is 2,915.43. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.
+error: solomon.yaml:16: stale: Trip is as of 2026-12-13. Expected since then: Trip -100 (2027-01-02)
+  fix: Expected balance is 100. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.

@@ -1,0 +1,80 @@
+$ solomon project    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 300 as of 2026-12-13
+set_aside: 500
+income:
+  Pay: { amount: 900, every: month on 1 }
+expenses:
+  Rent: { amount: 800, every: month on 3 }
+priorities:
+  - goal: Trip
+    target: 500
+    saved: 0 as of 2026-12-13
+
+──── stderr ────
+warning: your balance is projected to go below your set_aside on 2026-12-13.
+
+──── stdout ────
+solomon.yaml · today is Dec 13 2026
+
+
+  FREE TODAY            -200   (you are 200 short)
+  Limited by your balance today
+  Checking 300, set aside 500
+
+  !! Balance dips into your set aside on Dec 13 2026
+
+
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+
+  From         Free   Gained   Next increase in
+  Today        -200            19 days
+  Jan 1 2027   -100     +100   31 days            ← longest wait
+  Feb 1 2027      0     +100   28 days
+  Mar 1 2027    100     +100   31 days
+  Apr 1 2027    200     +100   30 days
+  May 1 2027    300     +100   31 days
+  Jun 1 2027    400     +100   30 days
+  Jul 1 2027    500     +100   31 days
+  Aug 1 2027    600     +100   31 days
+  Sep 1 2027    700     +100   30 days
+  Oct 1 2027    800     +100   31 days
+  Nov 1 2027    900     +100   30 days
+
+  … 1 more step (--verbose shows all)
+
+
+BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
+
+  Money in   10,800
+    Pay      10,800   100%
+
+  Money out   9,600   (89% of income)
+    Rent      9,600   89%
+
+
+FINISH DATES
+
+         As written          Following priorities
+  Trip   nothing scheduled   Jul 1 2027
+
+  As written: only scheduled payments. Following priorities: also making the transfers below.
+
+
+TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+
+  Mar 1 2027   100   → Trip
+  Apr 1 2027   100   → Trip
+  May 1 2027   100   → Trip
+  Jun 1 2027   100   → Trip
+  Jul 1 2027   100   → Trip
+
+  These are suggestions. After making one, update checking and that item's balance.
+
+
+MORE DETAIL
+
+  Chart               .solomon/solomon/chart.html
+  Every transaction   .solomon/solomon/ledger.csv
+  Transfers           .solomon/solomon/transfers.csv

@@ -1,0 +1,159 @@
+$ solomon project    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 4200.00 as of 2026-12-13
+set_aside: 1000
+
+income:
+  Paycheck:
+    amount: 2400
+    every: month on 1, 15
+    until: 2056-06-30
+  Tutoring:
+    amount: 180
+    every: 2 weeks from 2026-12-18  # any payday
+
+expenses:
+  Rent:
+    amount: 1500
+    every: month on 1
+    essential: true
+    move: { 2027-01-01: 2027-01-08 }
+  Groceries: { amount: 140, every: week on sat, essential: true }
+  Gym:
+    amount: 45
+    every: month on 5
+    skip: [2027-01-05]
+    change: { 2027-02-05: 60 }
+  Phone installment:
+    amount: 35
+    every: month on 20 from 2026-05-20
+    times: 24
+  Car insurance:
+    amount: 640
+    every: 6 months from 2027-03-25
+    essential: true
+  Tuition:
+    on:
+      2027-01-15: 3800
+      2027-08-15: 3950
+
+priorities:
+  - fund: Emergency
+    months: 3
+    saved: 1000.00 as of 2026-12-13
+
+  - debt: Car loan
+    balance: 4000.00 as of 2026-12-13
+    apr: 8%
+    pay: 250
+    every: month on 25
+    essential: true
+
+  - goal: Vacation
+    target: 2000
+    saved: 500.00 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+  - invest: Retirement
+    saved: 12000.00 as of 2026-12-13
+    return: 4%
+
+──── stdout ────
+solomon.yaml · today is Dec 13 2026
+
+
+  FREE TODAY            2,115
+  Limited by Tuition on Jan 15 2027
+  Counts on Paycheck (2,400) arriving Dec 15 2026; without it: -285
+  Checking 4,200, set aside 1,000
+
+
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+
+  From            Free   Gained   Next increase in
+  Today          2,115            33 days
+  Jan 15 2027    2,670     +555   17 days
+  Feb 1 2027     4,770   +2,100   11 days
+  Feb 12 2027    4,810      +40   3 days
+  Feb 15 2027    5,325     +515   14 days
+  Mar 1 2027     7,355   +2,030   31 days
+  Apr 1 2027     9,470   +2,115   8 days
+  Apr 9 2027     9,510      +40   6 days
+  Apr 15 2027    9,885     +375   16 days
+  May 1 2027    12,040   +2,155   14 days
+  May 15 2027   12,555     +515   17 days
+  Jun 1 2027    14,710   +2,155   14 days
+
+  … 10 more steps (--verbose shows all)
+
+
+WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
+
+  Put 2,115 toward Emergency
+      Brings it to 3,115 of 6,930
+
+  Put 2,115 toward Car loan
+      Paid off Jul 25 2027, 9 months sooner
+      Saves 185.68 in interest
+
+  Put 1,500 toward Vacation
+      Finished today, 15 months sooner
+
+  Put 2,115 toward Retirement
+      Worth 2,199.36 by Dec 12 2027
+
+
+BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
+
+  Money in   62,280
+    Paycheck      57,600   92%
+    Tutoring       4,680    8%
+
+  Money out   39,440   (63% of income)
+    Rent                      18,000   29%
+    Tuition         one-off    7,750   12%
+    Groceries                  7,280   12%
+    Car loan        debt       3,000    5%
+    Car insurance              1,280    2%
+      … 3 more (--verbose shows all)
+
+
+IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
+
+  1 month      2,310
+  3 months     6,930
+  6 months    14,780
+  12 months   29,560
+
+
+FINISH DATES
+
+              As written          Following priorities
+  Emergency   nothing scheduled   Mar 1 2027
+  Car loan    Apr 25 2028         Apr 1 2027
+  Vacation    Mar 2 2028          Apr 15 2027
+
+  As written: only scheduled payments. Following priorities: also making the transfers below.
+
+
+TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+
+  Dec 13 2026   2,115   → Emergency
+  Jan 15 2027     555   → Emergency
+  Feb 1 2027    2,100   → Emergency
+  Feb 12 2027      40   → Emergency
+  Feb 15 2027     515   → Emergency
+  Mar 1 2027      605   → Emergency
+
+  … 21 more transfers (--verbose shows all)
+
+  These are suggestions. After making one, update checking and that item's balance.
+
+
+MORE DETAIL
+
+  Chart               .solomon/solomon/chart.html
+  Every transaction   .solomon/solomon/ledger.csv
+  Transfers           .solomon/solomon/transfers.csv

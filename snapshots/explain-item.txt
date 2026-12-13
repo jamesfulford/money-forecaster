@@ -1,0 +1,39 @@
+$ solomon explain Card    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 5000 as of 2026-12-13
+set_aside: 1000
+income:
+  Pay: { amount: 2000, every: month on 1 }
+expenses:
+  Rent: { amount: 1000, every: month on 5, essential: true }
+priorities:
+  - fund: Starter
+    target: 1000
+    saved: 500 as of 2026-12-13
+  - debt: Card
+    balance: 3000 as of 2026-12-13
+    apr: 24%
+    pay: 100
+    every: month on 20
+  - goal: Trip
+    target: 2000
+    saved: 0 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+──── stdout ────
+Card (debt, priority 2)
+  1,200 over the next 12 months
+
+
+UPCOMING
+
+  Dec 20 2026   -100
+  Jan 20 2027   -100
+  Feb 20 2027   -100
+  Mar 20 2027   -100
+  Apr 20 2027   -100
+  May 20 2027   -100
+  Jun 20 2027   -100
+  Jul 20 2027   -100

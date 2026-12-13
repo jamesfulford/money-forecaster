@@ -1,0 +1,13 @@
+$ solomon move Rent 2027-01-01 2027-01-08    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 1000 as of 2026-12-13
+set_aside: 100
+income:
+  Pay: { amount: 1000, every: 2 weeks from 2026-12-18 }
+expenses:
+  Rent: { amount: 1200, every: month on 1 }
+
+──── stdout ────
+Moved Rent from Jan 1 2027 to Jan 8 2027 in solomon.yaml
+  FREE TODAY   700 → 900

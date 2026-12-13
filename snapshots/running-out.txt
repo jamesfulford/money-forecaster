@@ -1,0 +1,46 @@
+$ solomon project    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 900 as of 2026-12-13
+set_aside: 200
+income:
+  Gig: { amount: 100, every: month on 1 }
+expenses:
+  Rent: { amount: 500, every: month on 3 }
+
+──── stderr ────
+warning: your balance is projected to go BELOW ZERO on 2027-03-03.
+warning: spending exceeds income over the next 12 months, so `free` depends on how far ahead we look (here: 2028-12-12).
+
+──── stdout ────
+solomon.yaml · today is Dec 13 2026
+
+
+  FREE TODAY            -8,900   (you are 8,900 short)
+  Spending exceeds income, so this number depends on looking ahead to Dec 12 2028
+  Counts on Gig (100) arriving Jan 1 2027; without it: -9,000
+  Checking 900, set aside 200
+
+  !! Balance dips into your set aside on Feb 3 2027
+  !! Balance goes BELOW ZERO on Mar 3 2027
+
+
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+
+  From      Free   Gained   Next increase in
+  Today   -8,900            none before Dec 12 2027
+
+
+BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
+
+  Money in   1,200
+    Gig      1,200   100%
+
+  Money out   6,000   (500% of income)
+    Rent      6,000   500%
+
+
+MORE DETAIL
+
+  Chart               .solomon/solomon/chart.html
+  Every transaction   .solomon/solomon/ledger.csv

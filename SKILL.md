@@ -1,0 +1,57 @@
+---
+name: project-cashflows
+description: Work out how much of a checking balance is really free to spend, and project cash flow forward from recurring income, bills, debts and goals. Use for "can I afford this?", "is my balance already spent?", "when will my debt be paid off?", "what if my rent goes up?", or when the user wants to set up or update a solomon.yaml file. Runs offline with Bun.
+---
+
+# Project cash flows
+
+`solomon.ts` (next to this file) does all the arithmetic. You keep the user's YAML file true and explain the results. Never add up balances or dates yourself.
+
+```bash
+bun <this skill's folder>/solomon.ts --help
+```
+
+**Run `--help` before writing or editing a file.** It has the file format, the commands and what the words mean.
+
+## Set up a new file
+
+1. Ask for the checking balance and the date it was true, and how low they are comfortable letting it go (`set_aside`).
+2. Ask about income, then bills, then one-off expenses that are coming, then debts and savings goals. Ask for one real date for anything that repeats every few weeks or months ("when was your last payday?").
+3. Include everyday spending (groceries, gas). Left out, `free` comes out too high.
+4. Write `solomon.yaml`, run `project`, and fix whatever it reports.
+5. Check the dates with the user using `explain <name>`, not the YAML syntax.
+
+If they give you everything at once, write the file, then name common costs they did not mention (utilities, gas, subscriptions, card payments).
+
+Do not invent amounts, dates or balances. Ask.
+
+## Answer questions
+
+| Question | Run |
+|---|---|
+| How much can I spend? | `project` |
+| Why is that number so low? | `explain` |
+| Can I afford X, and when? | `project --afford X`. To see what buying it does to goals, copy the file and add it under `expenses` with `on:`, dated the day after the date given. |
+| What if ...? | Ask when the change starts. Copy the file, edit the copy, run `project -f copy.yaml` and compare with the real file. Leave the real file alone. |
+| How does this look in 20 years? | `project --years 20` |
+
+`free` is money no upcoming expense needs, assuming the income in the file arrives. Say so when the answer depends on a paycheck that has not landed, and mention any long wait before more money frees up.
+
+## Keep it current
+
+- After any edit, run `project` and tell the user what changed.
+- If `project` says a balance is stale, ask the user for the real balances. The expected figure it prints is a prompt for the question, not the answer.
+  1. First `move` or `skip` anything that did not happen as scheduled.
+  2. Run `project` again: the expected figures now reflect that.
+  3. Write each real balance with today's date. If one differs a lot from expected, ask what is missing from the file.
+- Use `move` to reschedule one occurrence and `skip` to drop one. Edit the YAML for everything else.
+- Suggested transfers are not recorded anywhere. After the user makes one, lower `checking` and update that item's balance.
+- If you can schedule reminders, offer one for the next suggested transfer (`transfers.csv`).
+
+## Errors and warnings
+
+Errors go to stderr with a file and line; fix the file and run again. Read warnings on stderr too, and pass on any that change the answer.
+
+## Privacy
+
+The tool runs offline, but anything you read from the file is part of this conversation. Say so if the user asks where their numbers go.

@@ -1,0 +1,171 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`output formats json and yaml shapes 1`] = `
+{
+  "biggest_next_12_months": {
+    "money_in": [
+      {
+        "name": "Pay",
+        "share_of_income_percent": 100,
+        "total": 26000,
+        "type": "income",
+      },
+    ],
+    "money_in_hidden": 0,
+    "money_out": [
+      {
+        "name": "Rent",
+        "share_of_income_percent": 55,
+        "total": 14400,
+        "type": "expense",
+      },
+    ],
+    "money_out_hidden": 0,
+    "total_in": 26000,
+    "total_out": 14400,
+  },
+  "checking": 1000,
+  "emergency_costs": [],
+  "file": "solomon.yaml",
+  "files": {
+    "chart": ".solomon/solomon/chart.html",
+    "ledger": ".solomon/solomon/ledger.csv",
+    "transfers": ".solomon/solomon/transfers.csv",
+  },
+  "finish_dates": [],
+  "free_over_time": [
+    {
+      "free": 700,
+      "from": "2026-12-13",
+      "gained": null,
+      "note": null,
+      "wait_days": 19,
+    },
+    {
+      "free": 1700,
+      "from": "2027-01-01",
+      "gained": 1000,
+      "note": null,
+      "wait_days": 14,
+    },
+    {
+      "free": 2500,
+      "from": "2027-01-15",
+      "gained": 800,
+      "note": "longest wait",
+      "wait_days": 28,
+    },
+    {
+      "free": 3300,
+      "from": "2027-02-12",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 4100,
+      "from": "2027-03-12",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 4900,
+      "from": "2027-04-09",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 5700,
+      "from": "2027-05-07",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 6500,
+      "from": "2027-06-04",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 7500,
+      "from": "2027-07-02",
+      "gained": 1000,
+      "note": null,
+      "wait_days": 14,
+    },
+    {
+      "free": 8300,
+      "from": "2027-07-16",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 9100,
+      "from": "2027-08-13",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+    {
+      "free": 9900,
+      "from": "2027-09-10",
+      "gained": 800,
+      "note": null,
+      "wait_days": 28,
+    },
+  ],
+  "free_over_time_hidden": 3,
+  "free_today": 700,
+  "limited_by": {
+    "by": "Rent",
+    "date": "2027-01-01",
+  },
+  "options_for_free_money": [],
+  "relies_on": {
+    "amount": 1000,
+    "date": "2026-12-18",
+    "free_today_without_it": -300,
+    "name": "Pay",
+  },
+  "set_aside": 100,
+  "shortfall": {
+    "below_set_aside_on": null,
+    "below_zero_on": null,
+    "looked_until": "2028-12-12",
+    "spending_exceeds_income": false,
+  },
+  "today": "2026-12-13",
+  "transfers": [],
+  "transfers_hidden": 0,
+  "view_ends": "2027-12-12",
+  "warnings": [],
+  "yearly": [],
+}
+`;
+
+exports[`output formats json and yaml shapes 2`] = `
+"free_today: 700
+checking: 1000
+lowest_balance: 800
+set_aside: 100
+limited_by:
+  date: "2027-01-01"
+  by: Rent
+path:
+  - date: "2026-12-18"
+    name: Pay
+    amount: 1000
+    balance: 2000
+  - date: "2027-01-01"
+    name: Rent
+    amount: -1200
+    balance: 800
+path_hidden: 0
+warnings: []
+"
+`;

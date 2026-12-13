@@ -1,0 +1,68 @@
+$ solomon --help    (today: 2026-12-13, exit 0)
+
+──── stdout ────
+solomon: how much of your checking balance is free to spend? Offline, from a YAML file.
+
+Usage: solomon <command> [options]
+
+Commands:
+  project                        Free money now and later, biggest items, finish dates,
+                                 suggested transfers; writes chart and CSV files
+  explain [name]                 What limits free money today, or one item's upcoming dates
+  move <name> <date> <new-date>  Reschedule one occurrence (edits the file)
+  skip <name> <date>             Drop one occurrence (edits the file)
+
+Options:
+  -f, --file <path>   State file (default: solomon.yaml). Copy it to try a what-if.
+  --format <fmt>      text (default), yaml or json
+  --verbose           Show every step, item and transfer instead of the first few
+  --years <n>         project, explain: look n years ahead (default 1)
+  --afford <amount>   project: first date this much is free
+  --today <date>      Pretend today is this date (YYYY-MM-DD)
+  -h, --help          This help
+
+Words used:
+  free       Money in checking that no upcoming expense needs, after your set_aside.
+  set_aside  The balance you never want checking to drop below.
+  as of D    A balance as it stood on D, BEFORE anything scheduled on D.
+  same day   Money out is counted before money in.
+  as written Only scheduled payments happen.
+  following priorities
+             Also sending free money down the priorities list, each time more frees up.
+
+File format (amounts are positive; every balance carries its date):
+
+  checking: 4200.00 as of 2026-12-13
+  set_aside: 1000
+  income:
+    Paycheck: { amount: 2400, every: "month on 1, 15" }
+  expenses:
+    Rent: { amount: 1500, every: month on 1, essential: true }
+    Tuition:
+      on: { 2027-01-15: 3800 }           # one-off dates
+  priorities:                            # spare money fills these from the top
+    - fund: Emergency                    # months (of essential costs) or target
+      months: 3
+      saved: 1000.00 as of 2026-12-13
+    - debt: Car loan                     # pay + every IS the expense; don't repeat it
+      balance: 4000.00 as of 2026-12-13
+      apr: 8%
+      pay: 250
+      every: month on 25
+    - goal: Vacation                     # save + every optional
+      target: 2000
+      saved: 500.00 as of 2026-12-13
+    - invest: Retirement                 # no target; takes the rest
+      saved: 12000.00 as of 2026-12-13
+      return: 4%                         # after inflation
+
+  every:   week on fri | week on mon, thu | 2 weeks from <date> | month on 1, 15 |
+           month on last | 3 months from <date> | year on 04-15 | 2 years from <date>
+           "from <date>" is any real occurrence. Days past month end mean the last day.
+  extras:  until: <date>    times: <n> (needs from)    essential: true
+           skip: [<date>]   change: { <date>: <amount> }   move: { <date>: <new date> }
+           skip/change/move affect that ONE occurrence, named by the date the
+           schedule produces. For a lasting change, end the rule with "until" and add
+           a second rule that starts "from" the new date.
+           The move and skip commands take the date it currently happens on.
+           Weekends and holidays are not adjusted; use move.

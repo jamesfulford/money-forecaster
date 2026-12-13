@@ -1,0 +1,58 @@
+checking: 4200.00 as of 2026-12-13
+set_aside: 1000
+
+income:
+  Paycheck:
+    amount: 2400
+    every: month on 1, 15
+    until: 2056-06-30
+  Tutoring:
+    amount: 180
+    every: 2 weeks from 2026-12-18  # any payday
+
+expenses:
+  Rent:
+    amount: 1500
+    every: month on 1
+    essential: true
+    move: { 2027-01-01: 2027-01-08 }
+  Groceries: { amount: 140, every: week on sat, essential: true }
+  Gym:
+    amount: 45
+    every: month on 5
+    skip: [2027-01-05]
+    change: { 2027-02-05: 60 }
+  Phone installment:
+    amount: 35
+    every: month on 20 from 2026-05-20
+    times: 24
+  Car insurance:
+    amount: 640
+    every: 6 months from 2027-03-25
+    essential: true
+  Tuition:
+    on:
+      2027-01-15: 3800
+      2027-08-15: 3950
+
+priorities:
+  - fund: Emergency
+    months: 3
+    saved: 1000.00 as of 2026-12-13
+
+  - debt: Car loan
+    balance: 4000.00 as of 2026-12-13
+    apr: 8%
+    pay: 250
+    every: month on 25
+    essential: true
+
+  - goal: Vacation
+    target: 2000
+    saved: 500.00 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+  - invest: Retirement
+    saved: 12000.00 as of 2026-12-13
+    return: 4%

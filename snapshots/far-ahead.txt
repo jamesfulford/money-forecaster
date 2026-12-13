@@ -1,0 +1,125 @@
+$ solomon project --years 10    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 5000 as of 2026-12-13
+set_aside: 1000
+income:
+  Pay: { amount: 2000, every: month on 1 }
+expenses:
+  Rent: { amount: 1000, every: month on 5, essential: true }
+priorities:
+  - fund: Starter
+    target: 1000
+    saved: 500 as of 2026-12-13
+  - debt: Card
+    balance: 3000 as of 2026-12-13
+    apr: 24%
+    pay: 100
+    every: month on 20
+  - goal: Trip
+    target: 2000
+    saved: 0 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+──── stdout ────
+solomon.yaml · today is Dec 13 2026
+
+
+  FREE TODAY            3,900
+  Limited by Card on Dec 20 2026
+  Checking 5,000, set aside 1,000
+
+
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+
+  From           Free   Gained   Next increase in
+  Today         3,900            19 days
+  Jan 1 2027    4,700     +800   31 days            ← longest wait
+  Feb 1 2027    5,500     +800   28 days
+  Mar 1 2027    6,300     +800   31 days
+  Apr 1 2027    7,100     +800   30 days
+  May 1 2027    7,900     +800   31 days
+  Jun 1 2027    8,700     +800   30 days
+  Jul 1 2027    9,500     +800   31 days
+  Aug 1 2027   10,300     +800   31 days
+  Sep 1 2027   11,100     +800   30 days
+  Oct 1 2027   11,900     +800   31 days
+  Nov 1 2027   12,700     +800   30 days
+
+  … 109 more steps (--verbose shows all)
+
+
+WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
+
+  Put 500 toward Starter
+      Finished today (nothing else is scheduled to)
+
+  Put 3,000 toward Card
+      Paid off today, 48 months sooner
+      Saves 1,873.26 in interest
+
+  Put 2,000 toward Trip
+      Finished today, 20 months sooner
+
+
+BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
+
+  Money in   24,000
+    Pay      24,000   100%
+
+  Money out   14,400   (60% of income)
+    Rent          12,000   50%
+    Card   debt    1,200    5%
+    Trip   goal    1,200    5%
+
+
+IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
+
+  1 month      1,000
+  3 months     3,000
+  6 months     6,000
+  12 months   12,000
+
+
+FINISH DATES
+
+            As written          Following priorities
+  Starter   nothing scheduled   Dec 13 2026
+  Card      Dec 20 2030         Dec 13 2026
+  Trip      Aug 2 2028          Feb 1 2027
+
+  As written: only scheduled payments. Following priorities: also making the transfers below.
+
+
+TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+
+  Dec 13 2026     500   → Starter
+  Dec 13 2026   3,000   → Card
+  Dec 13 2026     500   → Trip
+  Jan 1 2027      900   → Trip
+  Feb 1 2027      500   → Trip
+
+  These are suggestions. After making one, update checking and that item's balance.
+
+
+YEAR BY YEAR, AS WRITTEN   (today's dollars, if returns are after inflation)
+
+  By              Checking         Free   Debt owed   Saved
+  Dec 12 2027       14,600       13,500    2,527.20   1,700
+  Dec 12 2028       24,600       23,500    1,915.38   2,500
+  Dec 12 2029       35,400       34,300    1,115.58   2,500
+  Dec 12 2030       46,200    45,126.78       72.80   2,500
+  Dec 12 2031    58,126.78    57,126.78           0   2,500
+  Dec 12 2032    70,126.78    69,126.78           0   2,500
+  Dec 12 2033    82,126.78    81,126.78           0   2,500
+  Dec 12 2034    94,126.78    93,126.78           0   2,500
+  Dec 12 2035   106,126.78   105,126.78           0   2,500
+  Dec 12 2036   118,126.78   117,126.78           0   2,500
+
+
+MORE DETAIL
+
+  Chart               .solomon/solomon/chart.html
+  Every transaction   .solomon/solomon/ledger.csv
+  Transfers           .solomon/solomon/transfers.csv
