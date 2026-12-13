@@ -25,6 +25,22 @@ If they give you everything at once, write the file, then name common costs they
 
 Do not invent amounts, dates or balances. Ask.
 
+## Credit cards
+
+A card paid in full is not its own thing in the file. Whatever goes on it is a monthly expense dated the day the user pays the card. Ask which day that is.
+
+```yaml
+expenses:
+  Groceries: { amount: 800, every: month on 25 }   # on the card
+  Gas: { amount: 120, every: month on 25 }         # on the card
+```
+
+- Keep one expense per category, so the biggest items stay visible. Do not also add a card payment line, or it counts twice.
+- Ask for the amount of the next bill, which often differs from the usual total. If it is higher, add the difference as a one-off on that date: `Card extra: { amount: 440, on: 2026-12-25 }`. If it is lower, use `change` on a category, or leave it and say `free` is a little cautious.
+- Ask again when they know a later bill. Spending after the statement closes is only as accurate as the estimate.
+
+A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do not put spending estimates on that card; if they still use it, tell them the projection leaves that spending out.
+
 ## Answer questions
 
 | Question | Run |
