@@ -13,6 +13,26 @@ bun <this skill's folder>/solomon.ts --help
 
 **Run `--help` before writing or editing a file.** It has the file format, the commands and what the words mean.
 
+## Lean pessimistic
+
+A projection is already optimistic: it only knows what is in the file, and surprises mostly cost money. Build models with realistic pessimism, so a bad month is survivable.
+
+| Item | Lean toward |
+|---|---|
+| Variable bills and everyday spending | An expensive month, not the average. Round up. |
+| Variable income (hours, tips, freelance) | A lean month, take-home only. |
+| Uncertain money (bonus, refund, gift, unsent invoice) | Leave it out until it is certain. |
+| Dates you are unsure of | Bills early, income late. |
+| Known one-offs with a fuzzy price | The high end, including fees and taxes. |
+| Investment `return` | Modest, after inflation. |
+| `set_aside` | Enough to absorb a realistic surprise. Ask what the last one cost. |
+
+- Balances are facts: enter them exactly, never padded.
+- Pessimism is not invention. When you suggest a padded figure, say so, let the user choose, and note it in a comment (`# usual 700, planned high`) so it can be revisited.
+- Pad in one place. A cautious estimate plus a large `set_aside` for the same risk hides money that is really free.
+- Ask what is missing: repairs, medical, annual renewals, travel, gifts.
+- When reporting `free`, do not present it as safe from surprises. It covers what is in the file.
+
 ## Set up a new file
 
 1. Ask for the checking balance and the date it was true, and how low they are comfortable letting it go (`set_aside`).
