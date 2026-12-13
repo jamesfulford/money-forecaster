@@ -45,6 +45,18 @@ If they give you everything at once, write the file, then name common costs they
 
 Do not invent amounts, dates or balances. Ask.
 
+## Several checking accounts
+
+Add every checking or checking-like account into the one `checking` number. This is the one sum you do yourself.
+
+```yaml
+checking: 5300.00 as of 2026-12-13   # joint 3,100 + mine 1,800 + cash app 400
+```
+
+- Do not model the accounts separately, the transfers between them, or which bill is paid from which. If asked, explain that the projection treats them as one pool, and keeping each account funded is up to the user. That upkeep is the cost of having many accounts; fewer makes it easier.
+- Get every balance for the same day, and update them all together.
+- Leave out money already counted as `saved` in a priority, so it is not counted twice.
+
 ## Credit cards
 
 A card paid in full is not its own thing in the file. Whatever goes on it is a monthly expense dated the day the user pays the card. Ask which day that is.
