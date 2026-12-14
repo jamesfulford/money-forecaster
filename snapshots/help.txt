@@ -23,12 +23,14 @@ Options:
 
 Words used:
   free       Money in checking that no upcoming expense needs, after your set_aside.
+             When spending exceeds income, nothing is reported as free.
   set_aside  The balance you never want checking to drop below.
-  as of D    A balance as it stood on D, BEFORE anything scheduled on D.
+  as of D    A balance at the start of D, BEFORE anything scheduled on D.
   same day   Money out is counted before money in.
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
+             Today's transfers leave out income due today, in case it has not landed.
 
 File format (amounts are positive; every balance carries its date):
 

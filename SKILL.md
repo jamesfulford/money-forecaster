@@ -85,6 +85,8 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 
 `free` is money no upcoming expense needs, assuming the income in the file arrives. Say so when the answer depends on a paycheck that has not landed, and mention any long wait before more money frees up.
 
+When spending exceeds income over the projection, there is no `free` figure (`free_today` is null). Say so plainly, give the dates the balance drops below `set_aside` and zero, and look with the user at what to cut, delay or earn. Do not work out a spendable amount yourself.
+
 ## Keep it current
 
 - After any edit, run `project` and tell the user what changed.

@@ -656,11 +656,14 @@ function simulate(model: Model, today: Day, scheduled: Occurrence[], transfers: 
     states.set(item, s);
   }
 
-  // within a day: money out first, then money in, then optional transfers
+  // Within a day: money out first, then money in, then optional transfers. Today's
+  // income may not have landed, so today's transfers go ahead of it.
+  const rank = (f: { date: Day; item: Item; transfer: boolean }) =>
+    f.transfer ? (f.date === today ? 1 : 3) : f.item.kind === "income" ? 2 : 0;
   const all = [
     ...scheduled.map((o) => ({ date: o.date, item: o.item, amount: o.amount, transfer: false })),
     ...transfers.map((t) => ({ ...t, transfer: true })),
-  ].sort((a, b) => a.date - b.date || +a.transfer - +b.transfer || +(a.item.kind === "income") - +(b.item.kind === "income"));
+  ].sort((a, b) => a.date - b.date || rank(a) - rank(b));
 
   const flows: Flow[] = [];
   for (const f of all) {
@@ -736,7 +739,8 @@ function cashSeries(model: Model, flows: Flow[], today: Day, end: Day) {
   for (let d = days - 1; d >= 0; d--) after[d] = Math.min(low[d], after[d + 1]);
   const freeAt = (d: number) => cents(Math.min(close[d], after[d + 1]) - model.setAside);
   const freeToday = cents(Math.min(model.checking.amount, after[0]) - model.setAside);
-  return { low, close, cause, freeAt, freeToday, lowest: after[0] };
+  const lowFreeAt = (d: number) => cents(after[d] - model.setAside); // free at the low of day d
+  return { low, close, cause, freeAt, lowFreeAt, freeToday, lowest: after[0] };
 }
 
 /** Sends everything free down the priority list, each time more becomes free. */
@@ -750,7 +754,7 @@ function followPriorities(model: Model, today: Day, scheduled: Occurrence[], vie
     let found: Transfer | undefined;
     let day = cursor;
     for (; day <= viewEnd; day++) {
-      const free = cash.freeAt(day - today);
+      const free = day === today ? cash.freeToday : cash.freeAt(day - today);
       if (free < 1) continue;
       const item = queue.find((i) => sim.need(i, day) >= 0.01);
       if (!item) continue;
@@ -874,9 +878,23 @@ function prepare(model: Model, today: Day, years: number) {
 type Step = { from: Day; free: number };
 function freeSteps(cash: ReturnType<typeof cashSeries>, today: Day, viewEnd: Day): Step[] {
   const steps: Step[] = [{ from: today, free: cash.freeToday }];
-  for (let d = 0; d <= viewEnd - today; d++)
+  for (let d = 1; d <= viewEnd - today; d++) // today's income counts from tomorrow
     if (cash.freeAt(d) > steps.at(-1)!.free + 0.005) steps.push({ from: today + d, free: cash.freeAt(d) });
   return steps;
+}
+
+/** When spending exceeds income over the whole projection, no amount is free. */
+function outlook(model: Model, p: ReturnType<typeof prepare>, today: Day) {
+  let [income, spending, balance] = [0, 0, model.checking.amount];
+  let belowSetAside: Day | undefined = balance < model.setAside ? today : undefined;
+  let belowZero: Day | undefined = balance < 0 ? today : undefined;
+  for (const f of p.written.flows) {
+    if (f.date <= p.cashEnd) f.amount > 0 ? (income += f.amount) : (spending -= f.amount);
+    balance = cents(balance + f.amount);
+    if (balance < model.setAside) belowSetAside ??= f.date;
+    if (balance < 0) belowZero ??= f.date;
+  }
+  return { downward: cents(spending) > cents(income), income: cents(income), spending: cents(spending), belowSetAside, belowZero };
 }
 
 function limitedBy(model: Model, p: ReturnType<typeof prepare>, today: Day) {
@@ -914,22 +932,24 @@ function project(model: Model, o: Options) {
       }));
   const [ins, outs] = [side(true), side(false)];
 
-  const dip = (limit: number) => {
-    const d = cash.low.findIndex((v) => v < limit);
-    return d < 0 ? null : iso(today + d);
-  };
+  const trend = outlook(model, p, today);
+  const { downward } = trend;
+  const dip = (day: Day | undefined) => (day === undefined || (!downward && day > p.cashEnd) ? null : iso(day));
   const shortfall = {
-    below_set_aside_on: model.setAside > 0 ? dip(model.setAside) : null,
-    below_zero_on: dip(0),
-    spending_exceeds_income: moneyOut > moneyIn,
+    below_set_aside_on: model.setAside > 0 ? dip(trend.belowSetAside) : null,
+    below_zero_on: dip(trend.belowZero),
+    spending_exceeds_income: downward,
+    income_in_projection: trend.income,
+    spending_in_projection: trend.spending,
     looked_until: iso(p.cashEnd),
+    looked_for_dips_until: iso(downward ? p.farEnd : p.cashEnd),
   };
   if (shortfall.below_zero_on) warnings.unshift(`your balance is projected to go BELOW ZERO on ${shortfall.below_zero_on}.`);
   else if (shortfall.below_set_aside_on) warnings.unshift(`your balance is projected to go below your set_aside on ${shortfall.below_set_aside_on}.`);
   if (shortfall.spending_exceeds_income)
-    warnings.push(`spending exceeds income over the next 12 months, so \`free\` depends on how far ahead we look (here: ${iso(p.cashEnd)}).`);
+    warnings.push(`spending exceeds income through ${iso(p.cashEnd)}, so nothing is reported as free.`);
 
-  const steps = freeSteps(cash, today, viewEnd);
+  const steps = downward ? [] : freeSteps(cash, today, viewEnd);
   const waits = steps.map((s, i) => (i + 1 < steps.length ? steps[i + 1].from - s.from : null));
   const longest = Math.max(0, ...waits.map((w) => w ?? 0));
   const freeOverTime = steps.map((s, i) => ({
@@ -940,9 +960,9 @@ function project(model: Model, o: Options) {
     note: i === waits.indexOf(longest) && steps.length > 2 ? "longest wait" : null,
   }));
 
-  const free = cash.freeToday;
+  const free = downward ? null : cash.freeToday;
   const queue = model.items.filter((i) => i.balance);
-  const options = free < 1 ? [] : queue.flatMap((item): Option[] => {
+  const options = free === null || free < 1 ? [] : queue.flatMap((item): Option[] => {
     const need = written.need(item, today);
     if (need < 0.01) return [];
     const put = cents(Math.min(free, need));
@@ -965,7 +985,7 @@ function project(model: Model, o: Options) {
     }];
   });
 
-  const plan = followPriorities(model, today, p.near, viewEnd, p.cashEnd);
+  const plan = downward ? { transfers: [], sim: written } : followPriorities(model, today, p.near, viewEnd, p.cashEnd);
   const finishDates = queue.filter((i) => i.kind !== "invest").map((item) => {
     const a = written.states.get(item)!.finished;
     const b = plan.sim.states.get(item)!.finished;
@@ -975,7 +995,7 @@ function project(model: Model, o: Options) {
       target: item.kind === "debt" ? null : written.targets.get(item)!,
       as_written: a === undefined ? null : iso(a),
       has_scheduled_payment: item.schedule !== undefined,
-      following_priorities: b !== undefined && b <= viewEnd ? iso(b) : null,
+      following_priorities: !downward && b !== undefined && b <= viewEnd ? iso(b) : null,
     };
   });
   const transfers = plan.transfers.map((t) => ({ date: iso(t.date), amount: t.amount, to: t.item.name }));
@@ -987,7 +1007,7 @@ function project(model: Model, o: Options) {
     return {
       by: iso(day),
       checking: cash.close[day - today],
-      free: cash.freeAt(day - today),
+      free: downward ? null : cash.freeAt(day - today),
       debt_owed: owned(["debt"]),
       saved: owned(["goal", "fund", "invest"]),
     };
@@ -1006,10 +1026,10 @@ function project(model: Model, o: Options) {
   }
 
   // does today's number lean on money that has not arrived?
-  const limit = limitedBy(model, p, today);
-  const next = written.flows.find((f) => f.item.kind === "income" && f.date <= parseDate(limit.date)!);
+  const limit = downward ? null : limitedBy(model, p, today);
+  const next = limit && written.flows.find((f) => f.item.kind === "income" && f.date <= parseDate(limit.date)!);
   let relies_on;
-  if (next) {
+  if (next && free !== null) {
     const without = written.flows.filter((f) => !(f.date === next.date && f.item.kind === "income"));
     const freeWithout = cashSeries(model, without, today, p.cashEnd).freeToday;
     const sameDay = written.flows.filter((f) => f.date === next.date && f.item.kind === "income");
@@ -1054,7 +1074,7 @@ function project(model: Model, o: Options) {
   };
 
   // files hold everything, whatever --verbose says
-  const daily = Array.from({ length: viewEnd - today + 1 }, (_, d) => ({ date: iso(today + d), total: cash.close[d], free: cash.freeAt(d) }));
+  const daily = Array.from({ length: viewEnd - today + 1 }, (_, d) => ({ date: iso(today + d), total: cash.low[d], free: downward ? null : cash.lowFreeAt(d) }));
   let balance = model.checking.amount;
   const ledger = written.flows.filter((f) => f.date <= viewEnd).map((f) => [iso(f.date), f.item.name, f.amount, (balance = cents(balance + f.amount))]);
   const csv = (rows: (string | number)[][]) =>
@@ -1072,17 +1092,25 @@ function explain(model: Model, o: Options, name?: string) {
   const p = prepare(model, today, o.years);
   const warnings = [...checkFreshness(model, today, verbose), ...fileWarnings(model, today)];
   if (name === undefined) {
-    const limit = limitedBy(model, p, today);
+    const trend = outlook(model, p, today);
+    const runsOut = trend.belowZero ?? trend.belowSetAside;
+    const limit = !trend.downward
+      ? limitedBy(model, p, today)
+      : runsOut === undefined
+        ? { date: iso(today), by: "your balance today" }
+        : { date: iso(runsOut), by: p.written.flows.find((f) => f.date === runsOut && f.amount < 0)?.item.name ?? "your balance today" };
     let balance = model.checking.amount;
     const until = parseDate(limit.date)!;
     const path = (limit.by === "your balance today" ? [] : p.written.flows.filter((f) => f.date <= until))
       .map((f) => ({ date: iso(f.date), name: f.item.name, amount: f.amount, balance: (balance = cents(balance + f.amount)) }));
-    const lowestAt = path.findIndex((r) => r.balance === p.cash.lowest);
+    const target = trend.downward ? (trend.belowZero !== undefined ? 0 : model.setAside) : null;
+    const lowestAt = path.findIndex((r) => (target === null ? r.balance === p.cash.lowest : r.balance < target));
     const upTo = lowestAt < 0 ? path : path.slice(0, lowestAt + 1);
     return {
-      free_today: p.cash.freeToday,
+      free_today: trend.downward ? null : p.cash.freeToday,
+      spending_exceeds_income: trend.downward,
       checking: model.checking.amount,
-      lowest_balance: Math.min(p.cash.lowest, model.checking.amount),
+      lowest_balance: trend.downward ? (upTo.at(-1)?.balance ?? model.checking.amount) : Math.min(p.cash.lowest, model.checking.amount),
       set_aside: model.setAside,
       limited_by: limit,
       path: verbose ? upTo : upTo.slice(-10),
@@ -1132,9 +1160,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function renderProject(file: string, r: ReturnType<typeof project>["result"], files: Record<string, string>): string {
   const out = [`${file} · today is ${niceISO(r.today)}`, "", ""];
-  out.push(`  FREE TODAY            ${money(r.free_today)}${r.free_today < 0 ? `   (you are ${money(-r.free_today)} short)` : ""}`);
-  if (r.shortfall.spending_exceeds_income) out.push(`  Spending exceeds income, so this number depends on looking ahead to ${niceISO(r.shortfall.looked_until)}`);
-  else {
+  const s = r.shortfall;
+  if (r.free_today === null) {
+    out.push(`  NOTHING IS FREE       spending exceeds income`);
+    out.push(`  Through ${niceISO(s.looked_until)}: ${money(s.spending_in_projection)} out, ${money(s.income_in_projection)} in`);
+  } else out.push(`  FREE TODAY            ${money(r.free_today)}${r.free_today < 0 ? `   (you are ${money(-r.free_today)} short)` : ""}`);
+  if (r.limited_by) {
     const big = "biggest_cost_before" in r.limited_by ? r.limited_by.biggest_cost_before : undefined;
     out.push(`  Limited by ${r.limited_by.by}${r.limited_by.by === "your balance today" ? "" : ` on ${niceISO(r.limited_by.date)}`}`);
     if (big) out.push(`  Biggest cost before then: ${big.name}, ${money(big.amount)} on ${niceISO(big.date)}`);
@@ -1142,15 +1173,17 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   const on = r.relies_on;
   if (on) out.push(`  Counts on ${on.name} (${money(on.amount)}) arriving ${niceISO(on.date)}; without it: ${money(on.free_today_without_it)}`);
   out.push(`  Checking ${money(r.checking)}, set aside ${money(r.set_aside)}`);
-  const s = r.shortfall;
-  if (s.below_set_aside_on || s.below_zero_on) out.push("");
+  if (s.below_set_aside_on || s.below_zero_on || r.free_today === null) out.push("");
   if (s.below_set_aside_on) out.push(`  !! Balance dips into your set aside on ${niceISO(s.below_set_aside_on)}`);
   if (s.below_zero_on) out.push(`  !! Balance goes BELOW ZERO on ${niceISO(s.below_zero_on)}`);
+  else if (r.free_today === null) out.push(`  Balance stays above zero through ${niceISO(s.looked_for_dips_until)}`);
   if (r.afford)
     out.push(
       "",
       `  CAN YOU AFFORD ${money(r.afford.amount)}?   ` +
-        (r.afford.on === null
+        (r.free_today === null
+          ? "No: spending exceeds income, so nothing is free"
+          : r.afford.on === null
           ? `Not before ${niceISO(r.afford.looked_until)} (try --years)`
           : !r.afford.after_that_days_income
             ? "Yes, today"
@@ -1160,7 +1193,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
 
   const lastWait = r.free_over_time_hidden ? "" : `none before ${niceISO(r.view_ends)}`;
   out.push(
-    ...section("WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)", [
+    ...section("WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)", r.free_today === null ? [] : [
       ...table(
         [
           ["From", "Free", "Gained", "Next increase in", ""],
@@ -1228,15 +1261,14 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
       "FINISH DATES",
       r.finish_dates.length
         ? [...table([
-            ["", "As written", "Following priorities"],
+            ["", "As written", ...(r.free_today === null ? [] : ["Following priorities"])],
             ...r.finish_dates.map((f) => [
               f.name,
               f.as_written !== null ? niceISO(f.as_written) : f.has_scheduled_payment ? "never" : "nothing scheduled",
-              f.following_priorities === null ? beyond : niceISO(f.following_priorities),
+              ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : niceISO(f.following_priorities)]),
             ]),
           ]),
-          "",
-          "  As written: only scheduled payments. Following priorities: also making the transfers below.",
+          ...(r.free_today === null ? [] : ["", "  As written: only scheduled payments. Following priorities: also making the transfers below."]),
         ]
         : [],
     ),
@@ -1255,7 +1287,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
       "YEAR BY YEAR, AS WRITTEN   (today's dollars, if returns are after inflation)",
       r.yearly.length
         ? table(
-            [["By", "Checking", "Free", "Debt owed", "Saved"], ...r.yearly.map((y) => [niceISO(y.by), money(y.checking), money(y.free), money(y.debt_owed), money(y.saved)])],
+            [["By", "Checking", "Free", "Debt owed", "Saved"], ...r.yearly.map((y) => [niceISO(y.by), money(y.checking), y.free === null ? "-" : money(y.free), money(y.debt_owed), money(y.saved)])],
             [1, 2, 3, 4],
           )
         : [],
@@ -1270,11 +1302,13 @@ type Explained = ReturnType<typeof explain>;
 function renderExplain(result: Explained): string {
   if (result.path) {
     const r = result as Extract<Explained, { path: unknown[] }>;
-    const head = [`  FREE TODAY   ${money(r.free_today)}`, `  = lowest upcoming balance ${money(r.lowest_balance)} - set aside ${money(r.set_aside)}`];
-    if (!r.path.length) return [...head, "  Your balance today is the lowest point.", ""].join("\n");
+    const head = r.free_today === null
+      ? ["  NOTHING IS FREE: spending exceeds income"]
+      : [`  FREE TODAY   ${money(r.free_today)}`, `  = lowest upcoming balance ${money(r.lowest_balance)} - set aside ${money(r.set_aside)}`];
+    if (!r.path.length) return [...head, r.free_today === null ? "" : "  Your balance today is the lowest point.", ""].join("\n");
     return [
       ...head,
-      ...section(`HOW YOUR BALANCE GETS FROM ${money(r.checking)} TO ITS LOWEST ON ${niceISO(r.limited_by.date)}`, [
+      ...section(`HOW YOUR BALANCE GETS FROM ${money(r.checking)} TO ${r.free_today === null ? money(r.lowest_balance) : "ITS LOWEST"} ON ${niceISO(r.limited_by.date)}`, [
         ...(r.path_hidden ? [`  … ${r.path_hidden} earlier (--verbose shows all)`] : []),
         ...table(r.path.map((t) => [niceISO(t.date), t.name, signed(t.amount), money(t.balance)]), [2, 3]),
         "",
@@ -1324,9 +1358,10 @@ export function toYaml(value: unknown, indent = ""): string {
     .join("");
 }
 
-function chart(daily: { date: string; total: number; free: number }[], setAside: number): string {
+function chart(daily: { date: string; total: number; free: number | null }[], setAside: number): string {
   const W = 1000, H = 420, PAD = 70;
-  const values = daily.flatMap((d) => [d.total, d.free + setAside]).concat(0, setAside);
+  const showFree = daily[0].free !== null;
+  const values = daily.flatMap((d) => [d.total, d.free === null ? 0 : d.free + setAside]).concat(0, setAside);
   const [lo, hi] = [Math.min(...values), Math.max(...values, 1)];
   const x = (i: number) => PAD + (i / Math.max(1, daily.length - 1)) * (W - PAD - 10);
   const y = (v: number) => 10 + (1 - (v - lo) / (hi - lo || 1)) * (H - 50);
@@ -1340,14 +1375,15 @@ function chart(daily: { date: string; total: number; free: number }[], setAside:
 <style>body{font:14px system-ui,sans-serif;margin:24px;max-width:1000px}svg{width:100%;height:auto}text{font-size:12px;fill:#666}
 path{fill:none;stroke-width:2}#tip{min-height:1.5em;font-weight:600}</style>
 <h2>Cash flow projection</h2>
-<p><span style="color:#466ce0">■ Total balance</span> &nbsp; <span style="color:#2d8652">■ Free + set aside</span> &nbsp; <span style="color:#b8912f">┄ Set aside</span></p>
+<p>Lowest point of each day.</p>
+<p><span style="color:#466ce0">■ Total balance</span> &nbsp; ${showFree ? '<span style="color:#2d8652">■ Free + set aside</span> &nbsp; ' : ""}<span style="color:#b8912f">┄ Set aside</span></p>
 <div id="tip">Hover over the chart</div>
 <svg viewBox="0 0 ${W} ${H}">
 ${ticks.map((t) => `<line x1="${PAD}" x2="${W - 10}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/><text x="${PAD - 6}" y="${y(t) + 4}" text-anchor="end">${money(Math.round(t))}</text>`).join("\n")}
 ${dates.map((i, k) => `<text x="${x(i)}" y="${H - 15}" text-anchor="${k === 0 ? "start" : k === dates.length - 1 ? "end" : "middle"}">${daily[i].date}</text>`).join("\n")}
 <line x1="${PAD}" x2="${W - 10}" y1="${y(setAside)}" y2="${y(setAside)}" stroke="#b8912f" stroke-dasharray="4"/>
 <path stroke="#466ce0" d="${path((d) => d.total)}"/>
-<path stroke="#2d8652" d="${path((d) => d.free + setAside)}"/>
+${showFree ? `<path stroke="#2d8652" d="${path((d) => d.free! + setAside)}"/>` : ""}
 <line id="rule" y1="10" y2="${H - 40}" stroke="#999" visibility="hidden"/>
 </svg>
 <script>
@@ -1356,7 +1392,7 @@ const n=v=>v.toLocaleString("en-US",{maximumFractionDigits:2});
 svg.addEventListener("mousemove",e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*${W};
 const i=Math.max(0,Math.min(data.length-1,Math.round((px-${PAD})/${W - PAD - 10}*(data.length-1))));
 const lx=${PAD}+i/Math.max(1,data.length-1)*${W - PAD - 10};rule.setAttribute("x1",lx);rule.setAttribute("x2",lx);rule.setAttribute("visibility","visible");
-tip.textContent=data[i][0]+" · total "+n(data[i][1])+" · free "+n(data[i][2]);});
+tip.textContent=data[i][0]+" · total "+n(data[i][1])+(data[i][2]===null?"":" · free "+n(data[i][2]));});
 </script>
 `;
 }
@@ -1461,7 +1497,8 @@ function edit(source: string, action: "move" | "skip", today: Day, name: string,
   const freeToday = (m: Model): number | null => {
     try {
       checkFreshness(m, today);
-      return prepare(m, today, 1).cash.freeToday;
+      const p = prepare(m, today, 2);
+      return outlook(m, p, today).downward ? null : p.cash.freeToday;
     } catch (e) {
       if (e instanceof FileError) return null;
       throw e;
@@ -1496,12 +1533,14 @@ Options:
 
 Words used:
   free       Money in checking that no upcoming expense needs, after your set_aside.
+             When spending exceeds income, nothing is reported as free.
   set_aside  The balance you never want checking to drop below.
-  as of D    A balance as it stood on D, BEFORE anything scheduled on D.
+  as of D    A balance at the start of D, BEFORE anything scheduled on D.
   same day   Money out is counted before money in.
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
+             Today's transfers leave out income due today, in case it has not landed.
 
 File format (amounts are positive; every balance carries its date):
 

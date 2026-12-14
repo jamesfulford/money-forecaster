@@ -136,8 +136,11 @@ exports[`output formats json and yaml shapes 1`] = `
   "shortfall": {
     "below_set_aside_on": null,
     "below_zero_on": null,
+    "income_in_projection": 52000,
+    "looked_for_dips_until": "2028-12-12",
     "looked_until": "2028-12-12",
     "spending_exceeds_income": false,
+    "spending_in_projection": 28800,
   },
   "today": "2026-12-13",
   "transfers": [],
@@ -150,6 +153,7 @@ exports[`output formats json and yaml shapes 1`] = `
 
 exports[`output formats json and yaml shapes 2`] = `
 "free_today: 700
+spending_exceeds_income: false
 checking: 1000
 lowest_balance: 800
 set_aside: 100

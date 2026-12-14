@@ -10,25 +10,18 @@ expenses:
 
 ──── stderr ────
 warning: your balance is projected to go BELOW ZERO on 2027-03-03.
-warning: spending exceeds income over the next 12 months, so `free` depends on how far ahead we look (here: 2028-12-12).
+warning: spending exceeds income through 2028-12-12, so nothing is reported as free.
 
 ──── stdout ────
 solomon.yaml · today is Dec 13 2026
 
 
-  FREE TODAY            -8,900   (you are 8,900 short)
-  Spending exceeds income, so this number depends on looking ahead to Dec 12 2028
-  Counts on Gig (100) arriving Jan 1 2027; without it: -9,000
+  NOTHING IS FREE       spending exceeds income
+  Through Dec 12 2028: 12,000 out, 2,400 in
   Checking 900, set aside 200
 
   !! Balance dips into your set aside on Feb 3 2027
   !! Balance goes BELOW ZERO on Mar 3 2027
-
-
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
-
-  From      Free   Gained   Next increase in
-  Today   -8,900            none before Dec 12 2027
 
 
 BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
