@@ -25,7 +25,7 @@ Words used:
              When spending exceeds income, nothing is reported as free.
   set_aside  The balance you never want checking to drop below.
   as of D    A balance at the start of D, BEFORE anything scheduled on D.
-  same day   Money out is counted before money in.
+  same day   Money out is counted before money in; a share of income comes after it.
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
@@ -41,6 +41,7 @@ File format (amounts are positive; every balance carries its date):
     Rent: { amount: 1500, every: month on 1, in_emergency_fund: true }
     Tuition:
       on: { 2027-01-15: 3800 }           # one-off dates
+    Tithe: { amount: 10%, of: Paycheck } # share of income, on its dates; or a list, or "all"
   priorities:                            # spare money fills these from the top
     - fund: Emergency                    # months (of in_emergency_fund costs) or target
       months: 3

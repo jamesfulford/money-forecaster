@@ -1,0 +1,27 @@
+$ solomon explain Tithe    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 1000 as of 2026-12-13
+set_aside: 100
+income:
+  Pay: { amount: 1000, every: 2 weeks from 2026-12-18 }
+expenses:
+  Rent: { amount: 1200, every: month on 1 }
+  Tithe: { amount: 10%, of: all }
+
+──── stdout ────
+Tithe (expense)
+  10% of Pay, on the same dates
+  2,600 over the next 12 months
+
+
+UPCOMING
+
+  Dec 18 2026   in 5 days             -100
+  Jan 1 2027    in 19 days            -100
+  Jan 15 2027   in 1 month 2 days     -100
+  Jan 29 2027   in 1 month 16 days    -100
+  Feb 12 2027   in 1 month 30 days    -100
+  Feb 26 2027   in 2 months 13 days   -100
+  Mar 12 2027   in 2 months 27 days   -100
+  Mar 26 2027   in 3 months 13 days   -100
