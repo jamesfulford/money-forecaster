@@ -31,7 +31,7 @@ solomon.yaml · today is Dec 13 2026
   Checking 5,000, set aside 1,000
 
 
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
   From           Free   Gained   Next increase in
   Today         3,900            19 days
@@ -89,22 +89,22 @@ FINISH DATES
   Card      Dec 20 2030         Dec 13 2026
   Trip      Aug 2 2028          Feb 1 2027
 
-  As written: only scheduled payments. Following priorities: also making the transfers below.
+  As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
-TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026     500   → Starter   (fills it)
-  Dec 13 2026   3,000   → Card      (pays it off; removes the 100 payments from Dec 20 2026)
-  Dec 13 2026     500   → Trip
-  Jan 1 2027      900   → Trip
-  Feb 1 2027      500   → Trip      (fills it; removes the 100 payments from Feb 2 2027)
+  Dec 13 2026   put   500 toward Starter   (fills it)
+  Dec 13 2026   put 3,000 toward Card      (pays it off; removes the 100 payments from Dec 20 2026)
+  Dec 13 2026   put   500 toward Trip
+  Jan 1 2027    put   900 toward Trip
+  Feb 1 2027    put   500 toward Trip      (fills it; removes the 100 payments from Feb 2 2027)
 
-  These are suggestions. After making one, update checking and that item's balance.
+  Nothing has been moved. If you do one, update checking and that item's balance.
 
 
 MORE DETAIL
 
   Chart               .solomon/solomon/chart.html
   Every transaction   .solomon/solomon/ledger.csv
-  Transfers           .solomon/solomon/transfers.csv
+  Suggestions         .solomon/solomon/suggestions.csv

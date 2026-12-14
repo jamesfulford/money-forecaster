@@ -18,7 +18,7 @@ solomon.yaml · today is Dec 13 2026
   Checking 1,000, set aside 100
 
 
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
   From           Free   Gained   Next increase in
   Today           700            19 days

@@ -7,7 +7,7 @@ Usage: solomon <command> [options]
 
 Commands:
   project                        Free money now and later, biggest items, finish dates,
-                                 suggested transfers; writes chart and CSV files
+                                 suggestions; writes chart and CSV files
   explain [name]                 What limits free money today, or one item's upcoming dates
   move <name> <date> <new-date>  Reschedule one occurrence (edits the file)
   skip <name> <date>             Drop one occurrence (edits the file)
@@ -15,9 +15,8 @@ Commands:
 Options:
   -f, --file <path>   State file (default: solomon.yaml). Copy it to try a what-if.
   --format <fmt>      text (default), yaml or json
-  --verbose           Show every step, item and transfer instead of the first few
+  --verbose           Show every step, item and suggestion instead of the first few
   --years <n>         project, explain: look n years ahead (default 1)
-  --afford <amount>   project: first date this much is free
   --today <date>      Pretend today is this date (YYYY-MM-DD)
   -h, --help          This help
 
@@ -30,7 +29,7 @@ Words used:
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
-             Today's transfers leave out income due today, in case it has not landed.
+             Those moves are only suggestions. Today's leave out income due today.
 
 File format (amounts are positive; every balance carries its date):
 

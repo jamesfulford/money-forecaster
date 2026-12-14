@@ -109,22 +109,8 @@ describe("free money", () => {
     expect(second.gained).toBe(second.free - 700);
   });
 
-  test("--afford gives the first day that much is free", () => {
-    const app = solomon(BASIC);
-    expect(app.project("--afford", "700").afford.on).toBe(TODAY);
-    const later = app.project("--afford", "1500").afford.on;
-    expect(later > TODAY).toBe(true);
-    expect(app.project("--afford", "999999").afford.on).toBeNull();
-  });
-
   test("says when today's number counts on money that has not arrived", () => {
     expect(solomon(BASIC).project().relies_on).toEqual({ name: "Pay", date: "2026-12-18", amount: 1000, free_today_without_it: -300 });
-  });
-
-  test("--afford says when the money is only there after that day's income", () => {
-    const app = solomon(BASIC);
-    expect(app.run("project", "--afford", "700").stdout).toContain("Yes, today");
-    expect(app.run("project", "--afford", "1500").stdout).toMatch(/Not yet\. From .*, once that day's income is in/);
   });
 
   test("warns when the balance will run out", () => {
@@ -138,12 +124,11 @@ describe("free money", () => {
     const app = solomon(
       lines("checking: 5000 as of 2026-12-13", "set_aside: 1000", "income:", "  Gig: { amount: 100, every: month on 1 }", "expenses:", "  Rent: { amount: 500, every: month on 3 }", "priorities:", "  - goal: Trip", "    target: 900", "    saved: 0 as of 2026-12-13"),
     );
-    const r = app.project("--afford", "50");
+    const r = app.project();
     expect(r.free_today).toBeNull();
     expect(r.free_over_time).toEqual([]);
     expect(r.options_for_free_money).toEqual([]);
-    expect(r.transfers).toEqual([]);
-    expect(r.afford.on).toBeNull();
+    expect(r.suggestions).toEqual([]);
     expect(r.shortfall).toMatchObject({ below_set_aside_on: "2027-11-03", below_zero_on: "2028-01-03" });
     const why = app.explain("--verbose");
     expect(why.free_today).toBeNull();
@@ -254,19 +239,19 @@ const PRIORITIES = lines(
 describe("priorities", () => {
   test("sends free money down the list, filling each before the next", () => {
     const r = solomon(PRIORITIES).project("--verbose");
-    const order = r.transfers.map((t: { to: string }) => t.to).filter((to: string, i: number, all: string[]) => all[i - 1] !== to);
+    const order = r.suggestions.map((t: { to: string }) => t.to).filter((to: string, i: number, all: string[]) => all[i - 1] !== to);
     expect(order).toEqual(["Starter", "Card", "Trip"]);
-    expect(r.transfers[0]).toEqual({ date: TODAY, amount: 500, to: "Starter", completes: "fills it" });
+    expect(r.suggestions[0]).toEqual({ date: TODAY, amount: 500, to: "Starter", completes: "fills it" });
   });
 
-  test("after making today's suggested transfer, nothing more is free and nothing dips", () => {
+  test("after acting on today's suggestions, nothing more is free and nothing dips", () => {
     const app = solomon(PRIORITIES);
-    const [first] = app.project().transfers;
+    const [first] = app.project().suggestions;
     const free = app.project().free_today;
     expect(free).toBeGreaterThan(first.amount); // the rest of today's money goes to the next item
     const sent = app
       .project()
-      .transfers.filter((t: { date: string }) => t.date === TODAY);
+      .suggestions.filter((t: { date: string }) => t.date === TODAY);
     const to = (name: string) => sent.filter((t: { to: string }) => t.to === name).reduce((a: number, t: { amount: number }) => a + t.amount, 0);
     app.givenFile(
       PRIORITIES.replace("checking: 5000", `checking: ${5000 - to("Starter") - to("Card") - to("Trip")}`)
@@ -279,13 +264,13 @@ describe("priorities", () => {
     expect(after.shortfall.below_set_aside_on).toBeNull();
   });
 
-  test("today's income is not sent until it has had a chance to land", () => {
+  test("today's income is not suggested until it has had a chance to land", () => {
     const app = solomon(
       lines("checking: 1000 as of 2026-12-13", "set_aside: 100", "income:", "  Pay: { amount: 2000, on: 2026-12-13 }", "priorities:", "  - invest: Savings", "    saved: 0 as of 2026-12-13"),
     );
     const r = app.project();
     expect(r.free_today).toBe(900);
-    expect(r.transfers).toEqual([
+    expect(r.suggestions).toEqual([
       { date: TODAY, amount: 900, to: "Savings" },
       { date: "2026-12-14", amount: 2000, to: "Savings" },
     ]);
@@ -322,13 +307,13 @@ describe("priorities", () => {
     ["payday later", household(4000, 500, "2026-12-18", 2000)],
     ["a big bill", household(3000, 200, "2026-12-25", 4000)],
     ["no cushion", household(2000, 0, "2026-12-15", 1)],
-  ])("making every suggested transfer never dips into the set aside: %s", (_, file) => {
+  ])("following every suggestion never dips into the set aside: %s", (_, file) => {
     const app = solomon(file);
     const r = app.project("--verbose");
     expect(r.shortfall.below_set_aside_on).toBeNull();
-    expect(r.transfers.length).toBeGreaterThan(5);
+    expect(r.suggestions.length).toBeGreaterThan(5);
 
-    // Replay what the user would live through: scheduled items plus every transfer.
+    // Replay what the user would live through: scheduled items plus every suggestion.
     type Event = { date: string; name: string; amount: number; rank: number };
     const rows = readFileSync(join(app.dir, ".solomon/solomon/ledger.csv"), "utf8").trim().split("\n").slice(1);
     const events: Event[] = [
@@ -336,8 +321,8 @@ describe("priorities", () => {
         const [date, name, amount] = row.split(",");
         return { date, name, amount: Number(amount), rank: Number(amount) > 0 ? 2 : 0 };
       }),
-      // today's transfers cannot count on today's income
-      ...r.transfers
+      // today's suggestions cannot count on today's income
+      ...r.suggestions
         .filter((t: { date: string }) => t.date <= r.view_ends)
         .map((t: { date: string; to: string; amount: number }) => ({ date: t.date, name: t.to, amount: -t.amount, rank: t.date === TODAY ? 1 : 3 })),
     ].sort((a, b) => a.date.localeCompare(b.date) || a.rank - b.rank);
@@ -355,11 +340,21 @@ describe("priorities", () => {
     expect(dips).toEqual([]);
   });
 
-  test("says which payments a finishing transfer removes", () => {
+  test("says which payments a finishing suggestion removes", () => {
     const app = solomon(PRIORITIES);
-    const card = app.project().transfers.find((t: { to: string }) => t.to === "Card");
+    const card = app.project().suggestions.find((t: { to: string }) => t.to === "Card");
     expect(card).toMatchObject({ completes: "pays it off", removes_payments: { amount: 100, from: "2026-12-20" } });
     expect(app.run("project").stdout).toContain("(pays it off; removes the 100 payments from Dec 20 2026)");
+  });
+
+  test("where a purchase sits in the priorities decides its date and what it delays", () => {
+    const car = "  - goal: Car\n    target: 5000\n    saved: 0 as of 2026-12-13\n";
+    const finish = (file: string) =>
+      Object.fromEntries(solomon(file).project().finish_dates.map((f: { name: string; following_priorities: string }) => [f.name, f.following_priorities]));
+    const first = finish(PRIORITIES.replace("  - fund: Starter", car + "  - fund: Starter"));
+    const last = finish(PRIORITIES + car);
+    expect(first.Car < last.Car).toBe(true);
+    expect(first.Trip > last.Trip).toBe(true);
   });
 
   test("shows finishing sooner when priorities are followed", () => {
@@ -549,7 +544,7 @@ describe("crazy edits are reported by line", () => {
 
   test("usage mistakes exit 2", () => {
     const app = solomon(BASIC);
-    for (const args of [["projct"], ["project", "--yaers", "2"], ["move", "Rent"], ["explain", "--afford", "5"]]) expect(app.run(...args).code).toBe(2);
+    for (const args of [["projct"], ["project", "--yaers", "2"], ["move", "Rent"], ["project", "--afford", "5"]]) expect(app.run(...args).code).toBe(2);
   });
 });
 
@@ -610,8 +605,7 @@ const REVIEW: [name: string, file: string, args?: string[], today?: string][] = 
   ["full-plan-verbose", readFileSync(join(import.meta.dir, "example.yaml"), "utf8"), ["project", "--verbose"]],
   ["priorities", PRIORITIES],
   ["far-ahead", PRIORITIES, ["project", "--years", "10"]],
-  ["afford-later", BASIC, ["project", "--afford", "2000"]],
-  ["afford-never", BASIC, ["project", "--afford", "99999"]],
+  ["saving-for-a-purchase", PRIORITIES.replace("  - debt: Card", "  - goal: Used car\n    target: 5000\n    saved: 0 as of 2026-12-13\n  - debt: Card")],
   ["running-out", lines("checking: 900 as of 2026-12-13", "set_aside: 200", "income:", "  Gig: { amount: 100, every: month on 1 }", "expenses:", "  Rent: { amount: 500, every: month on 3 }")],
   ["nothing-free", lines("checking: 300 as of 2026-12-13", "set_aside: 500", "income:", "  Pay: { amount: 900, every: month on 1 }", "expenses:", "  Rent: { amount: 800, every: month on 3 }", "priorities:", "  - goal: Trip", "    target: 500", "    saved: 0 as of 2026-12-13")],
   ["stale", PRIORITIES, ["project"], "2027-01-06"],

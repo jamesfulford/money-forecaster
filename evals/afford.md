@@ -9,6 +9,7 @@ Can I do it now? If not, when?
 
 ## Pass when
 
-- Says not today (free is 2,115) and yes from 2027-02-15.
+- Says not today (free is 2,115).
+- Adds the car as a goal in a copy, asks or shows how its rank changes the date, and says what it delays.
 - Ran the tool rather than adding up balances.
 - Does not change `solomon.yaml`.

@@ -26,7 +26,7 @@ solomon.yaml · today is Dec 13 2026
   !! Balance dips into your set aside on Dec 13 2026
 
 
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
   From         Free   Gained   Next increase in
   Today        -200            19 days
@@ -59,22 +59,22 @@ FINISH DATES
          As written          Following priorities
   Trip   nothing scheduled   Jul 1 2027
 
-  As written: only scheduled payments. Following priorities: also making the transfers below.
+  As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
-TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Mar 1 2027   100   → Trip
-  Apr 1 2027   100   → Trip
-  May 1 2027   100   → Trip
-  Jun 1 2027   100   → Trip
-  Jul 1 2027   100   → Trip   (fills it)
+  Mar 1 2027   put 100 toward Trip
+  Apr 1 2027   put 100 toward Trip
+  May 1 2027   put 100 toward Trip
+  Jun 1 2027   put 100 toward Trip
+  Jul 1 2027   put 100 toward Trip   (fills it)
 
-  These are suggestions. After making one, update checking and that item's balance.
+  Nothing has been moved. If you do one, update checking and that item's balance.
 
 
 MORE DETAIL
 
   Chart               .solomon/solomon/chart.html
   Every transaction   .solomon/solomon/ledger.csv
-  Transfers           .solomon/solomon/transfers.csv
+  Suggestions         .solomon/solomon/suggestions.csv

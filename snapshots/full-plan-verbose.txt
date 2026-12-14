@@ -70,7 +70,7 @@ solomon.yaml · today is Dec 13 2026
   Checking 4,200, set aside 1,000
 
 
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
   From            Free   Gained   Next increase in
   Today          2,115            33 days
@@ -147,44 +147,44 @@ FINISH DATES
   Car loan    Apr 25 2028         Apr 1 2027
   Vacation    Mar 2 2028          Apr 15 2027
 
-  As written: only scheduled payments. Following priorities: also making the transfers below.
+  As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
-TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026      2,115   → Emergency
-  Jan 15 2027        555   → Emergency
-  Feb 1 2027       2,100   → Emergency
-  Feb 12 2027         40   → Emergency
-  Feb 15 2027        515   → Emergency
-  Mar 1 2027         605   → Emergency    (fills it)
-  Mar 1 2027       1,425   → Car loan
-  Apr 1 2027    1,653.33   → Car loan     (pays it off; removes the 250 payments from Apr 25 2027)
-  Apr 1 2027      461.67   → Vacation
-  Apr 9 2027          40   → Vacation
-  Apr 15 2027     598.33   → Vacation     (fills it; removes the 100 payments from May 2 2027)
-  Apr 15 2027      26.67   → Retirement
-  May 1 2027       2,255   → Retirement
-  May 15 2027        765   → Retirement
-  Jun 1 2027       2,255   → Retirement
-  Jun 15 2027        765   → Retirement
-  Jul 1 2027       1,365   → Retirement
-  Aug 15 2027        765   → Retirement
-  Sep 1 2027       2,215   → Retirement
-  Sep 10 2027         40   → Retirement
-  Sep 15 2027        125   → Retirement
-  Oct 1 2027       2,215   → Retirement
-  Oct 8 2027          40   → Retirement
-  Oct 15 2027        625   → Retirement
-  Nov 1 2027       2,255   → Retirement
-  Nov 15 2027        765   → Retirement
-  Dec 1 2027       2,255   → Retirement
+  Dec 13 2026   put    2,115 toward Emergency
+  Jan 15 2027   put      555 toward Emergency
+  Feb 1 2027    put    2,100 toward Emergency
+  Feb 12 2027   put       40 toward Emergency
+  Feb 15 2027   put      515 toward Emergency
+  Mar 1 2027    put      605 toward Emergency    (fills it)
+  Mar 1 2027    put    1,425 toward Car loan
+  Apr 1 2027    put 1,653.33 toward Car loan     (pays it off; removes the 250 payments from Apr 25 2027)
+  Apr 1 2027    put   461.67 toward Vacation
+  Apr 9 2027    put       40 toward Vacation
+  Apr 15 2027   put   598.33 toward Vacation     (fills it; removes the 100 payments from May 2 2027)
+  Apr 15 2027   put    26.67 toward Retirement
+  May 1 2027    put    2,255 toward Retirement
+  May 15 2027   put      765 toward Retirement
+  Jun 1 2027    put    2,255 toward Retirement
+  Jun 15 2027   put      765 toward Retirement
+  Jul 1 2027    put    1,365 toward Retirement
+  Aug 15 2027   put      765 toward Retirement
+  Sep 1 2027    put    2,215 toward Retirement
+  Sep 10 2027   put       40 toward Retirement
+  Sep 15 2027   put      125 toward Retirement
+  Oct 1 2027    put    2,215 toward Retirement
+  Oct 8 2027    put       40 toward Retirement
+  Oct 15 2027   put      625 toward Retirement
+  Nov 1 2027    put    2,255 toward Retirement
+  Nov 15 2027   put      765 toward Retirement
+  Dec 1 2027    put    2,255 toward Retirement
 
-  These are suggestions. After making one, update checking and that item's balance.
+  Nothing has been moved. If you do one, update checking and that item's balance.
 
 
 MORE DETAIL
 
   Chart               .solomon/solomon/chart.html
   Every transaction   .solomon/solomon/ledger.csv
-  Transfers           .solomon/solomon/transfers.csv
+  Suggestions         .solomon/solomon/suggestions.csv

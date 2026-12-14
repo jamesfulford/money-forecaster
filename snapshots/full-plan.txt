@@ -70,7 +70,7 @@ solomon.yaml · today is Dec 13 2026
   Checking 4,200, set aside 1,000
 
 
-WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
   From            Free   Gained   Next increase in
   Today          2,115            33 days
@@ -135,25 +135,25 @@ FINISH DATES
   Car loan    Apr 25 2028         Apr 1 2027
   Vacation    Mar 2 2028          Apr 15 2027
 
-  As written: only scheduled payments. Following priorities: also making the transfers below.
+  As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
-TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
+SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026   2,115   → Emergency
-  Jan 15 2027     555   → Emergency
-  Feb 1 2027    2,100   → Emergency
-  Feb 12 2027      40   → Emergency
-  Feb 15 2027     515   → Emergency
-  Mar 1 2027      605   → Emergency   (fills it)
+  Dec 13 2026   put 2,115 toward Emergency
+  Jan 15 2027   put   555 toward Emergency
+  Feb 1 2027    put 2,100 toward Emergency
+  Feb 12 2027   put    40 toward Emergency
+  Feb 15 2027   put   515 toward Emergency
+  Mar 1 2027    put   605 toward Emergency   (fills it)
 
-  … 21 more transfers (--verbose shows all)
+  … 21 more suggestions (--verbose shows all)
 
-  These are suggestions. After making one, update checking and that item's balance.
+  Nothing has been moved. If you do one, update checking and that item's balance.
 
 
 MORE DETAIL
 
   Chart               .solomon/solomon/chart.html
   Every transaction   .solomon/solomon/ledger.csv
-  Transfers           .solomon/solomon/transfers.csv
+  Suggestions         .solomon/solomon/suggestions.csv

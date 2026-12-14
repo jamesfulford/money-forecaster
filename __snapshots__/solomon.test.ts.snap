@@ -30,7 +30,7 @@ exports[`output formats json and yaml shapes 1`] = `
   "files": {
     "chart": ".solomon/solomon/chart.html",
     "ledger": ".solomon/solomon/ledger.csv",
-    "transfers": ".solomon/solomon/transfers.csv",
+    "suggestions": ".solomon/solomon/suggestions.csv",
   },
   "finish_dates": [],
   "free_over_time": [
@@ -142,9 +142,9 @@ exports[`output formats json and yaml shapes 1`] = `
     "spending_exceeds_income": false,
     "spending_in_projection": 28800,
   },
+  "suggestions": [],
+  "suggestions_hidden": 0,
   "today": "2026-12-13",
-  "transfers": [],
-  "transfers_hidden": 0,
   "view_ends": "2027-12-12",
   "warnings": [],
   "yearly": [],

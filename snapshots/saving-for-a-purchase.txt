@@ -1,0 +1,120 @@
+$ solomon project    (today: 2026-12-13, exit 0)
+
+──── solomon.yaml ────
+checking: 5000 as of 2026-12-13
+set_aside: 1000
+income:
+  Pay: { amount: 2000, every: month on 1 }
+expenses:
+  Rent: { amount: 1000, every: month on 5, essential: true }
+priorities:
+  - fund: Starter
+    target: 1000
+    saved: 500 as of 2026-12-13
+  - goal: Used car
+    target: 5000
+    saved: 0 as of 2026-12-13
+  - debt: Card
+    balance: 3000 as of 2026-12-13
+    apr: 24%
+    pay: 100
+    every: month on 20
+  - goal: Trip
+    target: 2000
+    saved: 0 as of 2026-12-13
+    save: 100
+    every: month on 2
+
+──── stdout ────
+solomon.yaml · today is Dec 13 2026
+
+
+  FREE TODAY            3,900
+  Limited by Card on Dec 20 2026
+  Checking 5,000, set aside 1,000
+
+
+WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
+
+  From           Free   Gained   Next increase in
+  Today         3,900            19 days
+  Jan 1 2027    4,700     +800   31 days            ← longest wait
+  Feb 1 2027    5,500     +800   28 days
+  Mar 1 2027    6,300     +800   31 days
+  Apr 1 2027    7,100     +800   30 days
+  May 1 2027    7,900     +800   31 days
+  Jun 1 2027    8,700     +800   30 days
+  Jul 1 2027    9,500     +800   31 days
+  Aug 1 2027   10,300     +800   31 days
+  Sep 1 2027   11,100     +800   30 days
+  Oct 1 2027   11,900     +800   31 days
+  Nov 1 2027   12,700     +800   30 days
+
+  … 1 more step (--verbose shows all)
+
+
+WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
+
+  Put 500 toward Starter
+      Finished today (nothing else is scheduled to)
+
+  Put 3,900 toward Used car
+      Brings it to 3,900 of 5,000
+
+  Put 3,000 toward Card
+      Paid off today, 48 months sooner
+      Saves 1,873.26 in interest
+
+  Put 2,000 toward Trip
+      Finished today, 20 months sooner
+
+
+BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
+
+  Money in   24,000
+    Pay      24,000   100%
+
+  Money out   14,400   (60% of income)
+    Rent          12,000   50%
+    Card   debt    1,200    5%
+    Trip   goal    1,200    5%
+
+
+IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
+
+  1 month      1,000
+  3 months     3,000
+  6 months     6,000
+  12 months   12,000
+
+
+FINISH DATES
+
+             As written          Following priorities
+  Starter    nothing scheduled   Dec 13 2026
+  Used car   nothing scheduled   Feb 1 2027
+  Card       Dec 20 2030         Jun 1 2027
+  Trip       Aug 2 2028          Jul 1 2027
+
+  As written: only scheduled payments. Following priorities: also acting on the suggestions below.
+
+
+SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
+
+  Dec 13 2026   put   500 toward Starter    (fills it)
+  Dec 13 2026   put 3,400 toward Used car
+  Jan 1 2027    put   800 toward Used car
+  Feb 1 2027    put   800 toward Used car   (fills it)
+  Mar 1 2027    put   800 toward Card
+  Apr 1 2027    put   800 toward Card
+
+  … 4 more suggestions (--verbose shows all)
+
+  Nothing has been moved. If you do one, update checking and that item's balance.
+
+
+MORE DETAIL
+
+  Chart               .solomon/solomon/chart.html
+  Every transaction   .solomon/solomon/ledger.csv
+  Suggestions         .solomon/solomon/suggestions.csv

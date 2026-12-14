@@ -17,7 +17,7 @@ Can an agent use the skill with nothing but `SKILL.md` and `--help`?
 
 | Case | Exercises |
 |---|---|
-| [afford](afford.md) | reading `project`, `--afford` |
+| [afford](afford.md) | reading `project`, a purchase as a goal |
 | [set-up](set-up.md) | writing a file from a description |
 | [catch-up](catch-up.md) | stale balances, `move` |
 | [what-if](what-if.md) | copying a file and comparing |

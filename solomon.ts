@@ -786,7 +786,7 @@ type Option = {
   interest_saved?: number | null;
 };
 
-type Options = { today: Day; years: number; verbose: boolean; afford?: number };
+type Options = { today: Day; years: number; verbose: boolean };
 
 /** Checks that every balance is still true today. Returns notes; throws if something was due. */
 function checkFreshness(model: Model, today: Day, verbose = false): string[] {
@@ -999,7 +999,7 @@ function project(model: Model, o: Options) {
     };
   });
   // A transfer that finishes an item also cancels the payments that would have followed.
-  const transfers = plan.transfers.map((t, i) => {
+  const suggestions = plan.transfers.map((t, i) => {
     const row = { date: iso(t.date), amount: t.amount, to: t.item.name };
     const last = !plan.transfers.slice(i + 1).some((u) => u.item === t.item);
     if (!last || plan.sim.need(t.item, t.date) >= 0.01) return row;
@@ -1024,18 +1024,6 @@ function project(model: Model, o: Options) {
     };
   });
 
-  let afford;
-  if (o.afford !== undefined) {
-    const step = steps.find((s) => s.free >= o.afford!);
-    afford = {
-      amount: o.afford,
-      on: step ? iso(step.from) : null,
-      after_that_days_income: step !== undefined && step !== steps[0],
-      assumes_no_transfers_first: transfers.length > 0,
-      looked_until: iso(viewEnd),
-    };
-  }
-
   // does today's number lean on money that has not arrived?
   const limit = downward ? null : limitedBy(model, p, today);
   const next = limit && written.flows.find((f) => f.item.kind === "income" && f.date <= parseDate(limit.date)!);
@@ -1053,7 +1041,7 @@ function project(model: Model, o: Options) {
       };
   }
 
-  const STEPS = 12, TRANSFERS = 6, BIGGEST = 5;
+  const STEPS = 12, SUGGESTIONS = 6, BIGGEST = 5;
   const result = {
     today: iso(today),
     view_ends: iso(viewEnd),
@@ -1063,7 +1051,6 @@ function project(model: Model, o: Options) {
     limited_by: limit,
     relies_on,
     shortfall,
-    afford,
     free_over_time: cap(freeOverTime, STEPS),
     free_over_time_hidden: freeOverTime.length - cap(freeOverTime, STEPS).length,
     options_for_free_money: options,
@@ -1078,8 +1065,8 @@ function project(model: Model, o: Options) {
     emergency_costs: essentials.length ? [1, 3, 6, 12].map((months) => ({ months, cost: essentialCost(model, today, months) })) : [],
     essential_items: verbose ? essentials : undefined,
     finish_dates: finishDates,
-    transfers: cap(transfers, TRANSFERS),
-    transfers_hidden: transfers.length - cap(transfers, TRANSFERS).length,
+    suggestions: cap(suggestions, SUGGESTIONS),
+    suggestions_hidden: suggestions.length - cap(suggestions, SUGGESTIONS).length,
     yearly,
     warnings,
   };
@@ -1092,7 +1079,7 @@ function project(model: Model, o: Options) {
     rows.map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n") + "\n";
   const artifacts = {
     "ledger.csv": csv([["date", "name", "amount", "balance"], ...ledger]),
-    "transfers.csv": csv([["date", "amount", "to"], ...transfers.map((t) => [t.date, t.amount, t.to])]),
+    "suggestions.csv": csv([["date", "amount", "toward"], ...suggestions.map((t) => [t.date, t.amount, t.to])]),
     "chart.html": chart(daily, model.setAside),
   };
   return { result, artifacts };
@@ -1188,23 +1175,9 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   if (s.below_set_aside_on) out.push(`  !! Balance dips into your set aside on ${niceISO(s.below_set_aside_on)}`);
   if (s.below_zero_on) out.push(`  !! Balance goes BELOW ZERO on ${niceISO(s.below_zero_on)}`);
   else if (r.free_today === null) out.push(`  Balance stays above zero through ${niceISO(s.looked_for_dips_until)}`);
-  if (r.afford)
-    out.push(
-      "",
-      `  CAN YOU AFFORD ${money(r.afford.amount)}?   ` +
-        (r.free_today === null
-          ? "No: spending exceeds income, so nothing is free"
-          : r.afford.on === null
-          ? `Not before ${niceISO(r.afford.looked_until)} (try --years)`
-          : !r.afford.after_that_days_income
-            ? "Yes, today"
-            : `Not yet. From ${niceISO(r.afford.on)}, once that day's income is in`),
-    );
-  if (r.afford?.on && r.afford.assumes_no_transfers_first) out.push("  (assumes you make none of the transfers below first)");
-
   const lastWait = r.free_over_time_hidden ? "" : `none before ${niceISO(r.view_ends)}`;
   out.push(
-    ...section("WHEN MORE MONEY FREES UP   (if nothing extra is spent or transferred)", r.free_today === null ? [] : [
+    ...section("WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)", r.free_today === null ? [] : [
       ...table(
         [
           ["From", "Free", "Gained", "Next increase in", ""],
@@ -1279,24 +1252,24 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
               ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : niceISO(f.following_priorities)]),
             ]),
           ]),
-          ...(r.free_today === null ? [] : ["", "  As written: only scheduled payments. Following priorities: also making the transfers below."]),
+          ...(r.free_today === null ? [] : ["", "  As written: only scheduled payments. Following priorities: also acting on the suggestions below."]),
         ]
         : [],
     ),
   );
 
   out.push(
-    ...section("TRANSFERS IF YOU FOLLOW YOUR PRIORITIES", [
+    ...section("SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN", [
       ...table(
-        r.transfers.map((t) => {
+        r.suggestions.map((t) => {
           const gone = "removes_payments" in t ? t.removes_payments : undefined;
           const removes = gone ? `; removes the ${money(gone.amount)} payment${gone.count > 1 ? "s from" : " on"} ${niceISO(gone.from)}` : "";
-          return [niceISO(t.date), money(t.amount), `→ ${t.to}`, "completes" in t ? `(${t.completes}${removes})` : ""];
+          const width = Math.max(...r.suggestions.map((s) => money(s.amount).length));
+          return [niceISO(t.date), `put ${money(t.amount).padStart(width)} toward ${t.to}`, "completes" in t ? `(${t.completes}${removes})` : ""];
         }),
-        [1],
       ),
-      ...moreLine(r.transfers_hidden, "transfer"),
-      ...(r.transfers.length ? ["", "  These are suggestions. After making one, update checking and that item's balance."] : []),
+      ...moreLine(r.suggestions_hidden, "suggestion"),
+      ...(r.suggestions.length ? ["", "  Nothing has been moved. If you do one, update checking and that item's balance."] : []),
     ]),
   );
 
@@ -1312,7 +1285,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
     ),
   );
 
-  out.push(...section("MORE DETAIL", table([["Chart", files["chart.html"]], ["Every transaction", files["ledger.csv"]], ...(r.transfers.length ? [["Transfers", files["transfers.csv"]]] : [])])));
+  out.push(...section("MORE DETAIL", table([["Chart", files["chart.html"]], ["Every transaction", files["ledger.csv"]], ...(r.suggestions.length ? [["Suggestions", files["suggestions.csv"]]] : [])])));
   return out.join("\n") + "\n";
 }
 
@@ -1535,7 +1508,7 @@ Usage: solomon <command> [options]
 
 Commands:
   project                        Free money now and later, biggest items, finish dates,
-                                 suggested transfers; writes chart and CSV files
+                                 suggestions; writes chart and CSV files
   explain [name]                 What limits free money today, or one item's upcoming dates
   move <name> <date> <new-date>  Reschedule one occurrence (edits the file)
   skip <name> <date>             Drop one occurrence (edits the file)
@@ -1543,9 +1516,8 @@ Commands:
 Options:
   -f, --file <path>   State file (default: solomon.yaml). Copy it to try a what-if.
   --format <fmt>      text (default), yaml or json
-  --verbose           Show every step, item and transfer instead of the first few
+  --verbose           Show every step, item and suggestion instead of the first few
   --years <n>         project, explain: look n years ahead (default 1)
-  --afford <amount>   project: first date this much is free
   --today <date>      Pretend today is this date (YYYY-MM-DD)
   -h, --help          This help
 
@@ -1558,7 +1530,7 @@ Words used:
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
-             Today's transfers leave out income due today, in case it has not landed.
+             Those moves are only suggestions. Today's leave out income due today.
 
 File format (amounts are positive; every balance carries its date):
 
@@ -1608,7 +1580,6 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
     const args: string[] = [];
     let today: Day | undefined;
     let years: number | undefined;
-    let afford: number | undefined;
     let verbose = false;
     const usage = (message: string) => {
       stderr += `error: ${message}\nRun with --help for usage.\n`;
@@ -1634,10 +1605,6 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
         const raw = value() ?? "";
         years = Number(raw);
         if (!Number.isInteger(years) || years < 1 || years > 60) return usage(`--years must be a whole number from 1 to 60, not "${raw}"`);
-      } else if (flag === "--afford") {
-        const raw = value() ?? "";
-        afford = Number(raw);
-        if (!raw || !(afford > 0)) return usage(`--afford needs a positive amount like 5000, not "${raw}"`);
       } else if (flag === "--verbose") verbose = true;
       else if (flag.startsWith("-")) return usage(`unknown option "${flag}"`);
       else args.push(argv[i]);
@@ -1651,7 +1618,6 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
     if (!arity[command]) return usage(`unknown command "${command}" (commands: ${Object.keys(arity).join(", ")})`);
     if (rest.length < arity[command][0] || rest.length > arity[command][1])
       return usage(`wrong number of arguments for "${command}"${command === "move" || command === "skip" ? " (quote names that contain spaces)" : ""}`);
-    if (afford !== undefined && command !== "project") return usage("--afford only works with project");
     if (years !== undefined && command !== "project" && command !== "explain") return usage("--years only works with project and explain");
     if (today === undefined) {
       const now = new Date();
@@ -1660,7 +1626,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
     const path = resolve(cwd, file);
     if (!existsSync(path)) fail(undefined, `there is no file at ${file}`, "Create it (see --help for the format) or point at another with -f.");
     const source = readFileSync(path, "utf8");
-    const options: Options = { today, years: years ?? 1, verbose, afford };
+    const options: Options = { today, years: years ?? 1, verbose };
     const emit = (result: { warnings?: string[] }, text: () => string) => {
       for (const w of result.warnings ?? []) stderr += `warning: ${w}\n`;
       stdout += format === "json" ? JSON.stringify(result, null, 2) + "\n" : format === "yaml" ? toYaml(result) : text();
@@ -1675,7 +1641,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
         writeFileSync(join(dir, name), content);
         files[name] = relative(cwd, join(dir, name));
       }
-      const full = { file, ...result, files: { chart: files["chart.html"], ledger: files["ledger.csv"], transfers: files["transfers.csv"] } };
+      const full = { file, ...result, files: { chart: files["chart.html"], ledger: files["ledger.csv"], suggestions: files["suggestions.csv"] } };
       emit(full, () => renderProject(file, result, files));
     } else if (command === "explain") {
       const result = explain(loadModel(source), options, rest[0]);

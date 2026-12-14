@@ -79,7 +79,7 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 |---|---|
 | How much can I spend? | `project` |
 | Why is that number so low? | `explain` |
-| Can I afford X, and when? | `project --afford X`. To see what buying it does to goals, copy the file and add it under `expenses` with `on:`, dated the day after the date given. |
+| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
 | What if ...? | Ask when the change starts. Copy the file, edit the copy, run `project -f copy.yaml` and compare with the real file. Leave the real file alone. |
 | How does this look in 20 years? | `project --years 20` |
 
@@ -95,8 +95,8 @@ When spending exceeds income over the projection, there is no `free` figure (`fr
   2. Run `project` again: the expected figures now reflect that.
   3. Write each real balance with today's date. If one differs a lot from expected, ask what is missing from the file.
 - Use `move` to reschedule one occurrence and `skip` to drop one. Edit the YAML for everything else.
-- Suggested transfers are not recorded anywhere. After the user makes one, lower `checking` and update that item's balance.
-- If you can schedule reminders, offer one for the next suggested transfer (`transfers.csv`).
+- Suggestions are only that: nothing has been moved, and nothing is recorded. Present them as options. After the user acts on one, lower `checking` and update that item's balance.
+- If you can schedule reminders, offer one for the next suggestion (`suggestions.csv`).
 
 ## Errors and warnings
 
