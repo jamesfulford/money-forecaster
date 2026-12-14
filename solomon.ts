@@ -248,8 +248,7 @@ type Schedule =
       until?: Day;
       times?: number;
       last?: Day; // derived from times
-    }
-  | { type: "share"; rate: number; of: Item[] }; // a percentage of income, on the income's dates
+    };
 type Balance = { amount: number; asOf: Day };
 export type Item = {
   name: string;
@@ -446,8 +445,7 @@ export function loadModel(source: string): Model {
     const scheduled = (raw: string | null, line: number, key: string): Day | undefined => {
       const d = date(raw, line, `a date in "${key}"`);
       if (d === undefined || !s) return d;
-      const happens = s.type === "share" ? s.of.some((i) => occurrences(i, d, d).length > 0) : isScheduled(s, d);
-      if (!happens) bad(line, `${item.name} is not scheduled on ${raw}, so "${key}" cannot apply to it`, `Use a date the schedule produces (the date before any move).`);
+      if (!isScheduled(s, d)) bad(line, `${item.name} is not scheduled on ${raw}, so "${key}" cannot apply to it`, `Use a date the schedule produces (the date before any move).`);
       return d;
     };
     if (f.skip) {
@@ -488,31 +486,6 @@ export function loadModel(source: string): Model {
   };
   const EXCEPTIONS = ["until", "times", "skip", "change", "move", "in_emergency_fund"];
 
-  /** "10%" of one income, a list of them, or "all". */
-  const share = (f: Record<string, Entry>): Schedule | undefined => {
-    const rate = percent(f.amount, "amount");
-    if (rate <= 0 || rate > 1) bad(f.amount.line, "a percentage amount must be more than 0% and at most 100%");
-    const incomes = items.filter((i) => i.kind === "income");
-    const known = incomes.map((i) => i.name).join(", ") || "none yet";
-    if (!f.of) return void bad(f.amount.line, `a percentage needs "of": which income is it a share of?`, `Use "of: all", or name income: ${known}.`);
-    const node = f.of.node;
-    const names = (node.kind === "list" ? node.items : [node]).map((n) => (n.kind === "scalar" ? (n.value ?? "") : ""));
-    const of = new Set<Item>();
-    for (const name of names) {
-      if (name.toLowerCase() === "all" && names.length === 1) incomes.forEach((i) => of.add(i));
-      else {
-        const found = incomes.find((i) => i.name.toLowerCase() === name.toLowerCase());
-        if (found) of.add(found);
-        else {
-          const near = incomes.find((i) => distance(i.name.toLowerCase(), name.toLowerCase()) <= 3);
-          bad(f.of.line, `"of" names "${name}", which is not an income`, `${near ? `Did you mean "${near.name}"? ` : ""}Use "all", or name income: ${known}.`);
-        }
-      }
-    }
-    if (!of.size && !incomes.length) bad(f.of.line, "there is no income to take a percentage of");
-    return { type: "share", rate, of: [...of] };
-  };
-
   for (const [section, kind] of [["income", "income"], ["expenses", "expense"]] as const) {
     const s = top[section];
     if (!s || (s.node.kind === "scalar" && s.node.value === null)) continue;
@@ -523,20 +496,12 @@ export function loadModel(source: string): Model {
     for (const entry of s.node.entries) {
       claim(entry.key, entry.line);
       const item = blank(entry.key, kind, entry.node);
-      const f = fields(entry.node, `"${entry.key}"`, ["amount", "every", "on", ...(kind === "expense" ? ["of"] : []), ...EXCEPTIONS.filter((k) => kind === "expense" || k !== "in_emergency_fund")]);
+      const f = fields(entry.node, `"${entry.key}"`, ["amount", "every", "on", ...EXCEPTIONS.filter((k) => kind === "expense" || k !== "in_emergency_fund")]);
       if (entry.node.kind !== "map") continue;
       const before = problems.length;
-      const isShare = kind === "expense" && f.amount?.node.kind === "scalar" && !!f.amount.node.value?.endsWith("%");
-      if (isShare) {
-        item.schedule = share(f);
-        for (const k of ["every", "on", "until", "times"]) if (f[k]) bad(f[k].line, `"${entry.key}" is a percentage of income, so it takes the income's dates: remove "${k}"`, "For its own dates, give it a fixed amount.");
-        if (f.in_emergency_fund) bad(f.in_emergency_fund.line, `"${entry.key}" is a percentage of income, which stops when income does: remove "in_emergency_fund"`);
-      } else if (f.of) bad(f.of.line, `"of" goes with a percentage amount`, `Example: { amount: 10%, of: Paycheck }`);
-      if (!isShare && f.every && f.on) bad(f.on.line, `"${entry.key}" has both "every" and "on"`, `"every" repeats; "on" is for one-off dates.`);
-      else if (!isShare && !f.every && !f.on) bad(entry.line, `"${entry.key}" never happens: it needs "every" or "on"`);
-      if (isShare) {
-        // no amount or schedule of its own to read
-      } else if (f.on?.node.kind === "map") {
+      if (f.every && f.on) bad(f.on.line, `"${entry.key}" has both "every" and "on"`, `"every" repeats; "on" is for one-off dates.`);
+      else if (!f.every && !f.on) bad(entry.line, `"${entry.key}" never happens: it needs "every" or "on"`);
+      if (f.on?.node.kind === "map") {
         const amounts = new Map<Day, number>();
         for (const pair of f.on.node.entries) {
           const d = date(pair.key, pair.line, "a date under \"on\"");
@@ -553,7 +518,7 @@ export function loadModel(source: string): Model {
           if (d !== undefined) item.schedule = { type: "once", amounts: new Map([[d, item.amount]]) };
         } else item.schedule = schedule(item, f);
       }
-      if (f.on && !isShare) for (const k of ["until", "times"]) if (f[k]) bad(f[k].line, `"${k}" only works with "every"`);
+      if (f.on) for (const k of ["until", "times"]) if (f[k]) bad(f[k].line, `"${k}" only works with "every"`);
       item.inEmergencyFund = yes(f, "in_emergency_fund");
       if (problems.length === before) exceptions(item, f);
       items.push(item);
@@ -633,7 +598,7 @@ function matchesPattern(s: Extract<Schedule, { type: "every" }>, day: Day): bool
   return t.m === s.month && (s.n === 1 || ((t.y - f!.y) % s.n + s.n) % s.n === 0);
 }
 
-function isScheduled(s: Exclude<Schedule, { type: "share" }>, day: Day): boolean {
+function isScheduled(s: Schedule, day: Day): boolean {
   if (s.type === "once") return s.amounts.has(day);
   if (s.from !== undefined && day < s.from) return false;
   if (s.until !== undefined && day > s.until) return false;
@@ -647,7 +612,6 @@ type Occurrence = { item: Item; orig: Day; date: Day; amount: number };
 function occurrences(item: Item, from: Day, to: Day): Occurrence[] {
   const s = item.schedule;
   if (!s) return [];
-  if (s.type === "share") return shares(item, s, from, to);
   const amountOn = (d: Day) => item.change.get(d) ?? (s.type === "once" ? s.amounts.get(d)! : item.amount);
   const out: Occurrence[] = [];
   const add = (orig: Day, date: Day) => out.push({ item, orig, date, amount: amountOn(orig) });
@@ -656,26 +620,6 @@ function occurrences(item: Item, from: Day, to: Day): Occurrence[] {
     for (const d of s.amounts.keys()) if (d >= from && d <= to && plain(d)) add(d, d);
   } else for (let d = from; d <= to; d++) if (plain(d)) add(d, d);
   for (const [orig, date] of item.move) if (date >= from && date <= to) add(orig, date);
-  return out.sort((a, b) => a.date - b.date);
-}
-
-/** One entry per day income arrives. Income moved, skipped or changed carries through. */
-function shares(item: Item, s: Extract<Schedule, { type: "share" }>, from: Day, to: Day): Occurrence[] {
-  const incomeBetween = (a: Day, b: Day) => {
-    const days = new Map<Day, number>();
-    for (const income of s.of) for (const o of occurrences(income, a, b)) days.set(o.date, (days.get(o.date) ?? 0) + o.amount);
-    return days;
-  };
-  const out: Occurrence[] = [];
-  const add = (orig: Day, date: Day, income: number) => {
-    const amount = item.change.get(orig) ?? cents(income * s.rate);
-    if (amount > 0) out.push({ item, orig, date, amount });
-  };
-  for (const [day, income] of incomeBetween(from, to)) if (!item.skip.has(day) && !item.move.has(day)) add(day, day, income);
-  for (const [orig, date] of item.move) {
-    const income = incomeBetween(orig, orig).get(orig);
-    if (date >= from && date <= to && income !== undefined) add(orig, date, income);
-  }
   return out.sort((a, b) => a.date - b.date);
 }
 
@@ -716,9 +660,8 @@ function simulate(model: Model, today: Day, scheduled: Occurrence[], transfers: 
 
   // Within a day: money out first, then money in, then optional transfers. Today's
   // income may not have landed, so today's transfers go ahead of it.
-  // A share of income leaves after the income it is a share of.
   const rank = (f: { date: Day; item: Item; transfer: boolean }) =>
-    f.transfer ? (f.date === today ? 1 : 4) : f.item.kind === "income" ? 2 : f.item.schedule?.type === "share" ? 3 : 0;
+    f.transfer ? (f.date === today ? 1 : 3) : f.item.kind === "income" ? 2 : 0;
   const all = [
     ...scheduled.map((o) => ({ date: o.date, item: o.item, amount: o.amount, transfer: false })),
     ...transfers.map((t) => ({ ...t, transfer: true })),
@@ -1099,7 +1042,7 @@ function project(model: Model, o: Options) {
   const next = limit && written.flows.find((f) => f.item.kind === "income" && f.date <= parseDate(limit.date)!);
   let relies_on;
   if (next && free !== null) {
-    const without = written.flows.filter((f) => !(f.date === next.date && (f.item.kind === "income" || f.item.schedule?.type === "share")));
+    const without = written.flows.filter((f) => !(f.date === next.date && f.item.kind === "income"));
     const freeWithout = cashSeries(model, without, today, p.cashEnd).freeToday;
     const sameDay = written.flows.filter((f) => f.date === next.date && f.item.kind === "income");
     if (freeWithout < free)
@@ -1196,8 +1139,6 @@ function explain(model: Model, o: Options, name?: string) {
     type: item.kind,
     priority: item.balance ? model.items.filter((i) => i.balance).indexOf(item) + 1 : null,
     in_emergency_fund: item.inEmergencyFund,
-    share_of_income:
-      item.schedule?.type === "share" ? { percent: cents(item.schedule.rate * 100), of: item.schedule.of.map((i) => i.name) } : undefined,
     next_12_months: cents(year.reduce((a, f) => a + Math.abs(f.amount), 0)),
     upcoming: (verbose ? shown : shown.slice(0, 8)).map((f) => ({ date: iso(f.date), amount: f.amount })),
     warnings,
@@ -1415,14 +1356,13 @@ function renderExplain(result: Explained, today: string): string {
         ...(r.path_hidden ? [`  … ${r.path_hidden} earlier (--verbose shows all)`] : []),
         ...table(r.path.map((t) => [niceISO(t.date), fromToday(today, t.date), t.name, signed(t.amount), money(t.balance)]), [3, 4]),
         "",
-        "  On any one day, money out is counted before money in (a share of income comes after it).",
+        "  On any one day, money out is counted before money in.",
       ]),
     ].join("\n") + "\n";
   }
   const r = result as Extract<Explained, { upcoming: unknown[] }>;
   return [
     `${r.name} (${r.type}${r.priority ? `, priority ${r.priority}` : ""}${r.in_emergency_fund ? ", in emergency fund" : ""})`,
-    ...(r.share_of_income ? [`  ${r.share_of_income.percent}% of ${r.share_of_income.of.join(", ")}, on the same dates`] : []),
     `  ${money(r.next_12_months)} over the next 12 months`,
     ...section("UPCOMING", r.upcoming.length ? table(r.upcoming.map((u) => [niceISO(u.date), fromToday(today, u.date), signed(u.amount)]), [2]) : ["  nothing scheduled"]),
   ].join("\n") + "\n";
@@ -1639,7 +1579,7 @@ Words used:
              When spending exceeds income, nothing is reported as free.
   set_aside  The balance you never want checking to drop below.
   as of D    A balance at the start of D, BEFORE anything scheduled on D.
-  same day   Money out is counted before money in; a share of income comes after it.
+  same day   Money out is counted before money in.
   as written Only scheduled payments happen.
   following priorities
              Also sending free money down the priorities list, each time more frees up.
@@ -1655,7 +1595,6 @@ File format (amounts are positive; every balance carries its date):
     Rent: { amount: 1500, every: month on 1, in_emergency_fund: true }
     Tuition:
       on: { 2027-01-15: 3800 }           # one-off dates
-    Tithe: { amount: 10%, of: Paycheck } # share of income, on its dates; or a list, or "all"
   priorities:                            # spare money fills these from the top
     - fund: Emergency                    # months (of in_emergency_fund costs) or target
       months: 3

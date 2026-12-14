@@ -410,59 +410,6 @@ describe("priorities", () => {
   });
 });
 
-describe("a percentage of income", () => {
-  const file = (tithe: string) =>
-    lines(
-      "checking: 1000 as of 2026-12-13",
-      "set_aside: 0",
-      "income:",
-      "  Pay: { amount: 2000, every: month on 1, move: { 2027-02-01: 2027-02-03 }, change: { 2027-03-01: 3000 } }",
-      "  Side: { amount: 100, every: 'month on 1, 20', skip: [2027-01-20] }",
-      "expenses:",
-      `  Tithe: ${tithe}`,
-    );
-  const upcoming = (tithe: string) =>
-    solomon(file(tithe))
-      .explain("Tithe")
-      .upcoming.slice(0, 5)
-      .map((u: { date: string; amount: number }) => `${u.date} ${u.amount}`);
-
-  test("follows one income's dates and amounts, including moves and changes", () => {
-    expect(upcoming("{ amount: 10%, of: Pay }")).toEqual(["2027-01-01 -200", "2027-02-03 -200", "2027-03-01 -300", "2027-04-01 -200", "2027-05-01 -200"]);
-  });
-
-  test("can be a share of several, or all, adding up what arrives the same day", () => {
-    const both = ["2026-12-20 -10", "2027-01-01 -210", "2027-02-01 -10", "2027-02-03 -200", "2027-02-20 -10"];
-    expect(upcoming("{ amount: 10%, of: all }")).toEqual(both);
-    expect(upcoming("{ amount: 10%, of: [Pay, Side] }")).toEqual(both);
-  });
-
-  test("can still be changed, skipped or moved on one date", () => {
-    expect(upcoming("{ amount: 10%, of: Pay, skip: [2027-01-01], change: { 2027-02-03: 50 } }").slice(0, 2)).toEqual(["2027-02-03 -50", "2027-03-01 -300"]);
-    const app = solomon(file("{ amount: 10%, of: Pay }"));
-    expect(app.move("Tithe", "2027-01-01", "2027-01-05").code).toBe(0);
-    expect(app.datesOf("Tithe")[0]).toBe("2027-01-05");
-  });
-
-  test("does not lower free by being counted before the pay it comes from", () => {
-    const app = solomon(lines("checking: 0 as of 2026-12-13", "set_aside: 0", "income:", "  Pay: { amount: 1000, every: month on 1 }", "expenses:", "  Tithe: { amount: 10%, of: Pay }"));
-    const r = app.project();
-    expect(r.free_today).toBe(0);
-    expect(r.shortfall.below_zero_on).toBeNull();
-  });
-
-  test.each([
-    ["{ amount: 10% }", 'a percentage needs "of"'],
-    ["{ amount: 10%, of: Pey }", '"of" names "Pey", which is not an income'],
-    ["{ amount: 120%, of: Pay }", "at most 100%"],
-    ["{ amount: 10%, of: Pay, every: month on 1 }", 'remove "every"'],
-    ["{ amount: 10%, of: Pay, in_emergency_fund: true }", 'remove "in_emergency_fund"'],
-    ["{ amount: 10, of: Pay, every: month on 1 }", '"of" goes with a percentage amount'],
-  ])("explains a mistake: %s", (tithe, message) => {
-    expect(solomon(file(tithe)).problems().join("\n")).toContain(message);
-  });
-});
-
 // ─────────────────────────────── staleness ───────────────────────────────
 
 describe("stale balances", () => {
@@ -678,7 +625,6 @@ const REVIEW: [name: string, file: string, args?: string[], today?: string][] = 
   ["priorities", PRIORITIES],
   ["far-ahead", PRIORITIES, ["project", "--years", "10"]],
   ["saving-for-a-purchase", PRIORITIES.replace("  - debt: Card", "  - goal: Used car\n    target: 5000\n    saved: 0 as of 2026-12-13\n  - debt: Card")],
-  ["tithing", BASIC + "  Tithe: { amount: 10%, of: all }\n", ["explain", "Tithe"]],
   ["running-out", lines("checking: 900 as of 2026-12-13", "set_aside: 200", "income:", "  Gig: { amount: 100, every: month on 1 }", "expenses:", "  Rent: { amount: 500, every: month on 3 }")],
   ["nothing-free", lines("checking: 300 as of 2026-12-13", "set_aside: 500", "income:", "  Pay: { amount: 900, every: month on 1 }", "expenses:", "  Rent: { amount: 800, every: month on 3 }", "priorities:", "  - goal: Trip", "    target: 500", "    saved: 0 as of 2026-12-13")],
   ["stale", PRIORITIES, ["project"], "2027-01-06"],

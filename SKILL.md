@@ -142,13 +142,7 @@ priorities:
 - **Emergency fund.** `months` counts only items marked `in_emergency_fund: true`: what the user would still pay if income stopped. Go through the list with them (housing, food, utilities, transport, insurance, minimum debt payments).
 - **Mortgage.** `mortgage: true` keeps it out of debt-free day.
 
-## Tithing and other shares of income
-
-`Tithe: { amount: 10%, of: Paycheck }` under `expenses` takes 10% on each date the paycheck arrives, and follows its raises, moves and skips. `of` can also be a list (`[Paycheck, Tutoring]`) or `all`.
-
-- It is a share of what the file holds, usually take-home pay. To tithe on gross, ask for the gross figure and write a fixed expense, or a higher percentage.
-- If the user gives on different dates from their income (say, monthly while paid weekly), write a fixed expense with its own `every`.
-- Ramsey suggests giving 10% through every step. Offer it; it is the user's choice.
+**Tithing and other giving** is a fixed expense on the dates the user gives, like `Tithe: { amount: 230, every: "month on 1, 15" }`. Comment what it is a share of (`# 10% of take-home`) and update it when their income changes. Ramsey suggests giving 10% through every step; it is the user's choice.
 
 ## Keep it current
 
