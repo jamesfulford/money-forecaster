@@ -20,8 +20,8 @@ solomon.yaml · today is Dec 13 2026
   Through Dec 12 2028: 12,000 out, 2,400 in
   Checking 900, set aside 200
 
-  !! Balance dips into your set aside on Feb 3 2027
-  !! Balance goes BELOW ZERO on Mar 3 2027
+  !! Balance dips into your set aside on Feb 3 2027 (in 1 month 21 days)
+  !! Balance goes BELOW ZERO on Mar 3 2027 (in 2 months 18 days)
 
 
 BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)

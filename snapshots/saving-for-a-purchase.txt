@@ -30,25 +30,25 @@ solomon.yaml · today is Dec 13 2026
 
 
   FREE TODAY            3,900
-  Limited by Card on Dec 20 2026
+  Limited by Card on Dec 20 2026 (in 7 days)
   Checking 5,000, set aside 1,000
 
 
 WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
-  From           Free   Gained   Next increase in
-  Today         3,900            19 days
-  Jan 1 2027    4,700     +800   31 days            ← longest wait
-  Feb 1 2027    5,500     +800   28 days
-  Mar 1 2027    6,300     +800   31 days
-  Apr 1 2027    7,100     +800   30 days
-  May 1 2027    7,900     +800   31 days
-  Jun 1 2027    8,700     +800   30 days
-  Jul 1 2027    9,500     +800   31 days
-  Aug 1 2027   10,300     +800   31 days
-  Sep 1 2027   11,100     +800   30 days
-  Oct 1 2027   11,900     +800   31 days
-  Nov 1 2027   12,700     +800   30 days
+  From                                  Free   Gained   Next increase after
+  Today                                3,900            19 days
+  Jan 1 2027   in 19 days              4,700     +800   1 month               ← longest wait
+  Feb 1 2027   in 1 month 19 days      5,500     +800   1 month
+  Mar 1 2027   in 2 months 16 days     6,300     +800   1 month
+  Apr 1 2027   in 3 months 19 days     7,100     +800   1 month
+  May 1 2027   in 4 months 18 days     7,900     +800   1 month
+  Jun 1 2027   in 5 months 19 days     8,700     +800   1 month
+  Jul 1 2027   in 6 months 18 days     9,500     +800   1 month
+  Aug 1 2027   in 7 months 19 days    10,300     +800   1 month
+  Sep 1 2027   in 8 months 19 days    11,100     +800   1 month
+  Oct 1 2027   in 9 months 18 days    11,900     +800   1 month
+  Nov 1 2027   in 10 months 19 days   12,700     +800   1 month
 
   … 1 more step (--verbose shows all)
 
@@ -62,11 +62,11 @@ WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
       Brings it to 3,900 of 5,000
 
   Put 3,000 toward Card
-      Paid off today, 48 months sooner
+      Paid off today, 4 years sooner
       Saves 1,873.26 in interest
 
   Put 2,000 toward Trip
-      Finished today, 20 months sooner
+      Finished today, 1 year 7 months sooner
 
 
 BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
@@ -90,23 +90,26 @@ IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
 
 FINISH DATES
 
-             As written          Following priorities
-  Starter    nothing scheduled   Dec 13 2026
-  Used car   nothing scheduled   Feb 1 2027
-  Card       Dec 20 2030         Jun 1 2027
-  Trip       Aug 2 2028          Jul 1 2027
+             As written                        Following priorities
+  Starter    nothing scheduled                 Dec 13 2026 (today)
+  Used car   nothing scheduled                 Feb 1 2027 (in 1 month 19 days)
+  Card       Dec 20 2030 (in 4 years)          Jun 1 2027 (in 5 months 19 days)
+  Trip       Aug 2 2028 (in 1 year 7 months)   Jul 1 2027 (in 6 months 18 days)
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
 SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026   put   500 toward Starter    (fills it)
-  Dec 13 2026   put 3,400 toward Used car
-  Jan 1 2027    put   800 toward Used car
-  Feb 1 2027    put   800 toward Used car   (fills it)
-  Mar 1 2027    put   800 toward Card
-  Apr 1 2027    put   800 toward Card
+  ★ DEBT-FREE DAY: Jun 1 2027 (in 5 months 19 days)
+    With only scheduled payments: Dec 20 2030 (in 4 years)
+
+  Dec 13 2026   today                 put   500 toward Starter    (fills it)
+  Dec 13 2026   today                 put 3,400 toward Used car
+  Jan 1 2027    in 19 days            put   800 toward Used car
+  Feb 1 2027    in 1 month 19 days    put   800 toward Used car   (fills it)
+  Mar 1 2027    in 2 months 16 days   put   800 toward Card
+  Apr 1 2027    in 3 months 19 days   put   800 toward Card
 
   … 4 more suggestions (--verbose shows all)
 

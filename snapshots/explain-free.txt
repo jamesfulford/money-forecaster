@@ -13,9 +13,9 @@ expenses:
   = lowest upcoming balance 800 - set aside 100
 
 
-HOW YOUR BALANCE GETS FROM 1,000 TO ITS LOWEST ON Jan 1 2027
+HOW YOUR BALANCE GETS FROM 1,000 TO ITS LOWEST ON Jan 1 2027, IN 19 DAYS
 
-  Dec 18 2026   Pay    +1,000   2,000
-  Jan 1 2027    Rent   -1,200     800
+  Dec 18 2026   in 5 days    Pay    +1,000   2,000
+  Jan 1 2027    in 19 days   Rent   -1,200     800
 
   On any one day, money out is counted before money in.

@@ -9,5 +9,5 @@ expenses:
   Rent: { amount: 1200, every: month on 1 }
 
 ──── stdout ────
-Moved Rent from Jan 1 2027 to Jan 8 2027 in solomon.yaml
+Moved Rent from Jan 1 2027 to Jan 8 2027 (in 26 days) in solomon.yaml
   FREE TODAY   700 → 900

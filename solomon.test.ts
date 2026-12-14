@@ -347,6 +347,19 @@ describe("priorities", () => {
     expect(app.run("project").stdout).toContain("(pays it off; removes the 100 payments from Dec 20 2026)");
   });
 
+  test("says how far away dates are, the way people talk", () => {
+    const app = solomon(lines("checking: 100000 as of 2026-12-13", "expenses:", "  Bill:", "    on: { 2026-12-14: 1, 2027-01-01: 1, 2027-01-28: 1, 2028-03-20: 1 }"));
+    const out = app.run("explain", "Bill", "--years", "3").stdout;
+    for (const away of ["in 1 day", "in 19 days", "in 1 month 15 days", "in 1 year 3 months"]) expect(out).toContain(away);
+  });
+
+  test("names the debt-free day, when the last debt is gone", () => {
+    const app = solomon(PRIORITIES);
+    expect(app.project().debt_free).toEqual({ following_priorities: TODAY, as_written: "2030-12-20" });
+    expect(app.run("project").stdout).toContain("★ DEBT-FREE DAY: Dec 13 2026 (today)");
+    expect(solomon(BASIC).project().debt_free).toBeUndefined();
+  });
+
   test("where a purchase sits in the priorities decides its date and what it delays", () => {
     const car = "  - goal: Car\n    target: 5000\n    saved: 0 as of 2026-12-13\n";
     const finish = (file: string) =>

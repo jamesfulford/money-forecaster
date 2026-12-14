@@ -65,36 +65,36 @@ solomon.yaml · today is Dec 13 2026
 
 
   FREE TODAY            2,115
-  Limited by Tuition on Jan 15 2027
-  Counts on Paycheck (2,400) arriving Dec 15 2026; without it: -285
+  Limited by Tuition on Jan 15 2027 (in 1 month 2 days)
+  Counts on Paycheck (2,400) arriving Dec 15 2026 (in 2 days); without it: -285
   Checking 4,200, set aside 1,000
 
 
 WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
-  From            Free   Gained   Next increase in
-  Today          2,115            33 days
-  Jan 15 2027    2,670     +555   17 days
-  Feb 1 2027     4,770   +2,100   11 days
-  Feb 12 2027    4,810      +40   3 days
-  Feb 15 2027    5,325     +515   14 days
-  Mar 1 2027     7,355   +2,030   31 days
-  Apr 1 2027     9,470   +2,115   8 days
-  Apr 9 2027     9,510      +40   6 days
-  Apr 15 2027    9,885     +375   16 days
-  May 1 2027    12,040   +2,155   14 days
-  May 15 2027   12,555     +515   17 days
-  Jun 1 2027    14,710   +2,155   14 days
-  Jun 15 2027   15,225     +515   16 days
-  Jul 1 2027    16,140     +915   45 days                   ← longest wait
-  Aug 15 2027   16,655     +515   17 days
-  Sep 1 2027    18,685   +2,030   30 days
-  Oct 1 2027    20,800   +2,115   7 days
-  Oct 8 2027    20,840      +40   7 days
-  Oct 15 2027   21,215     +375   17 days
-  Nov 1 2027    23,370   +2,155   14 days
-  Nov 15 2027   23,885     +515   16 days
-  Dec 1 2027    26,040   +2,155   none before Dec 12 2027
+  From                                   Free   Gained   Next increase after
+  Today                                 2,115            1 month 2 days
+  Jan 15 2027   in 1 month 2 days       2,670     +555   17 days
+  Feb 1 2027    in 1 month 19 days      4,770   +2,100   11 days
+  Feb 12 2027   in 1 month 30 days      4,810      +40   3 days
+  Feb 15 2027   in 2 months 2 days      5,325     +515   14 days
+  Mar 1 2027    in 2 months 16 days     7,355   +2,030   1 month
+  Apr 1 2027    in 3 months 19 days     9,470   +2,115   8 days
+  Apr 9 2027    in 3 months 27 days     9,510      +40   6 days
+  Apr 15 2027   in 4 months 2 days      9,885     +375   16 days
+  May 1 2027    in 4 months 18 days    12,040   +2,155   14 days
+  May 15 2027   in 5 months 2 days     12,555     +515   17 days
+  Jun 1 2027    in 5 months 19 days    14,710   +2,155   14 days
+  Jun 15 2027   in 6 months 2 days     15,225     +515   16 days
+  Jul 1 2027    in 6 months 18 days    16,140     +915   1 month 14 days           ← longest wait
+  Aug 15 2027   in 8 months 2 days     16,655     +515   17 days
+  Sep 1 2027    in 8 months 19 days    18,685   +2,030   1 month
+  Oct 1 2027    in 9 months 18 days    20,800   +2,115   7 days
+  Oct 8 2027    in 9 months 25 days    20,840      +40   7 days
+  Oct 15 2027   in 10 months 2 days    21,215     +375   17 days
+  Nov 1 2027    in 10 months 19 days   23,370   +2,155   14 days
+  Nov 15 2027   in 11 months 2 days    23,885     +515   16 days
+  Dec 1 2027    in 11 months 18 days   26,040   +2,155   none before Dec 12 2027
 
 
 WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
@@ -103,11 +103,11 @@ WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
       Brings it to 3,115 of 6,930
 
   Put 2,115 toward Car loan
-      Paid off Jul 25 2027, 9 months sooner
+      Paid off Jul 25 2027 (in 7 months 12 days), 9 months sooner
       Saves 185.68 in interest
 
   Put 1,500 toward Vacation
-      Finished today, 15 months sooner
+      Finished today, 1 year 2 months sooner
 
   Put 2,115 toward Retirement
       Worth 2,199.36 by Dec 12 2027
@@ -142,43 +142,46 @@ IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
 
 FINISH DATES
 
-              As written          Following priorities
-  Emergency   nothing scheduled   Mar 1 2027
-  Car loan    Apr 25 2028         Apr 1 2027
-  Vacation    Mar 2 2028          Apr 15 2027
+              As written                         Following priorities
+  Emergency   nothing scheduled                  Mar 1 2027 (in 2 months 16 days)
+  Car loan    Apr 25 2028 (in 1 year 4 months)   Apr 1 2027 (in 3 months 19 days)
+  Vacation    Mar 2 2028 (in 1 year 2 months)    Apr 15 2027 (in 4 months 2 days)
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
 SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026   put    2,115 toward Emergency
-  Jan 15 2027   put      555 toward Emergency
-  Feb 1 2027    put    2,100 toward Emergency
-  Feb 12 2027   put       40 toward Emergency
-  Feb 15 2027   put      515 toward Emergency
-  Mar 1 2027    put      605 toward Emergency    (fills it)
-  Mar 1 2027    put    1,425 toward Car loan
-  Apr 1 2027    put 1,653.33 toward Car loan     (pays it off; removes the 250 payments from Apr 25 2027)
-  Apr 1 2027    put   461.67 toward Vacation
-  Apr 9 2027    put       40 toward Vacation
-  Apr 15 2027   put   598.33 toward Vacation     (fills it; removes the 100 payments from May 2 2027)
-  Apr 15 2027   put    26.67 toward Retirement
-  May 1 2027    put    2,255 toward Retirement
-  May 15 2027   put      765 toward Retirement
-  Jun 1 2027    put    2,255 toward Retirement
-  Jun 15 2027   put      765 toward Retirement
-  Jul 1 2027    put    1,365 toward Retirement
-  Aug 15 2027   put      765 toward Retirement
-  Sep 1 2027    put    2,215 toward Retirement
-  Sep 10 2027   put       40 toward Retirement
-  Sep 15 2027   put      125 toward Retirement
-  Oct 1 2027    put    2,215 toward Retirement
-  Oct 8 2027    put       40 toward Retirement
-  Oct 15 2027   put      625 toward Retirement
-  Nov 1 2027    put    2,255 toward Retirement
-  Nov 15 2027   put      765 toward Retirement
-  Dec 1 2027    put    2,255 toward Retirement
+  ★ DEBT-FREE DAY: Apr 1 2027 (in 3 months 19 days)
+    With only scheduled payments: Apr 25 2028 (in 1 year 4 months)
+
+  Dec 13 2026   today                  put    2,115 toward Emergency
+  Jan 15 2027   in 1 month 2 days      put      555 toward Emergency
+  Feb 1 2027    in 1 month 19 days     put    2,100 toward Emergency
+  Feb 12 2027   in 1 month 30 days     put       40 toward Emergency
+  Feb 15 2027   in 2 months 2 days     put      515 toward Emergency
+  Mar 1 2027    in 2 months 16 days    put      605 toward Emergency    (fills it)
+  Mar 1 2027    in 2 months 16 days    put    1,425 toward Car loan
+  Apr 1 2027    in 3 months 19 days    put 1,653.33 toward Car loan     (pays it off; removes the 250 payments from Apr 25 2027)  ★ debt free
+  Apr 1 2027    in 3 months 19 days    put   461.67 toward Vacation
+  Apr 9 2027    in 3 months 27 days    put       40 toward Vacation
+  Apr 15 2027   in 4 months 2 days     put   598.33 toward Vacation     (fills it; removes the 100 payments from May 2 2027)
+  Apr 15 2027   in 4 months 2 days     put    26.67 toward Retirement
+  May 1 2027    in 4 months 18 days    put    2,255 toward Retirement
+  May 15 2027   in 5 months 2 days     put      765 toward Retirement
+  Jun 1 2027    in 5 months 19 days    put    2,255 toward Retirement
+  Jun 15 2027   in 6 months 2 days     put      765 toward Retirement
+  Jul 1 2027    in 6 months 18 days    put    1,365 toward Retirement
+  Aug 15 2027   in 8 months 2 days     put      765 toward Retirement
+  Sep 1 2027    in 8 months 19 days    put    2,215 toward Retirement
+  Sep 10 2027   in 8 months 28 days    put       40 toward Retirement
+  Sep 15 2027   in 9 months 2 days     put      125 toward Retirement
+  Oct 1 2027    in 9 months 18 days    put    2,215 toward Retirement
+  Oct 8 2027    in 9 months 25 days    put       40 toward Retirement
+  Oct 15 2027   in 10 months 2 days    put      625 toward Retirement
+  Nov 1 2027    in 10 months 19 days   put    2,255 toward Retirement
+  Nov 15 2027   in 11 months 2 days    put      765 toward Retirement
+  Dec 1 2027    in 11 months 18 days   put    2,255 toward Retirement
 
   Nothing has been moved. If you do one, update checking and that item's balance.
 

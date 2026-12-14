@@ -998,6 +998,16 @@ function project(model: Model, o: Options) {
       following_priorities: !downward && b !== undefined && b <= viewEnd ? iso(b) : null,
     };
   });
+  // The day the last debt is gone.
+  const debts = queue.filter((i) => i.kind === "debt" && i.balance!.amount > 0);
+  const lastPayoff = (states: typeof written.states, by: Day) => {
+    const days = debts.map((i) => states.get(i)!.finished);
+    return days.every((d) => d !== undefined && d <= by) ? iso(Math.max(...(days as Day[]))) : null;
+  };
+  const debtFree = debts.length
+    ? { following_priorities: downward ? null : lastPayoff(plan.sim.states, viewEnd), as_written: lastPayoff(written.states, p.farEnd) }
+    : undefined;
+
   // A transfer that finishes an item also cancels the payments that would have followed.
   const suggestions = plan.transfers.map((t, i) => {
     const row = { date: iso(t.date), amount: t.amount, to: t.item.name };
@@ -1065,6 +1075,7 @@ function project(model: Model, o: Options) {
     emergency_costs: essentials.length ? [1, 3, 6, 12].map((months) => ({ months, cost: essentialCost(model, today, months) })) : [],
     essential_items: verbose ? essentials : undefined,
     finish_dates: finishDates,
+    debt_free: debtFree,
     suggestions: cap(suggestions, SUGGESTIONS),
     suggestions_hidden: suggestions.length - cap(suggestions, SUGGESTIONS).length,
     yearly,
@@ -1156,40 +1167,61 @@ const section = (title: string, body: string[]) => (body.length ? ["", "", title
 const moreLine = (n: number, what: string) => (n > 0 ? ["", `  … ${plural(n, `more ${what}`)} (--verbose shows all)`] : []);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** A length of time the way people say it: "19 days", "1 month 15 days", "2 years 3 months". */
+function span(from: Day, to: Day): string {
+  let months = 0;
+  while (addMonths(from, months + 1) <= to) months++;
+  const [years, rest, days] = [Math.floor(months / 12), months % 12, to - addMonths(from, months)];
+  const parts: [number, string][] = years ? [[years, "year"], [rest, "month"]] : [[rest, "month"], [days, "day"]];
+  return parts.filter(([n]) => n > 0).map(([n, word]) => plural(n, word)).join(" ") || "0 days";
+}
+/** How far a date is from today: "today", "in 1 month 2 days". Empty for the past. */
+function fromToday(today: string, date: string): string {
+  const [from, to] = [parseDate(today)!, parseDate(date)!];
+  return to < from ? "" : to === from ? "today" : `in ${span(from, to)}`;
+}
+/** A date with its distance from today. */
+function dated(today: string, date: string): string {
+  const away = fromToday(today, date);
+  return away ? `${niceISO(date)} (${away})` : niceISO(date);
+}
+
 function renderProject(file: string, r: ReturnType<typeof project>["result"], files: Record<string, string>): string {
   const out = [`${file} · today is ${niceISO(r.today)}`, "", ""];
   const s = r.shortfall;
+  const when = (date: string) => dated(r.today, date);
   if (r.free_today === null) {
     out.push(`  NOTHING IS FREE       spending exceeds income`);
     out.push(`  Through ${niceISO(s.looked_until)}: ${money(s.spending_in_projection)} out, ${money(s.income_in_projection)} in`);
   } else out.push(`  FREE TODAY            ${money(r.free_today)}${r.free_today < 0 ? `   (you are ${money(-r.free_today)} short)` : ""}`);
   if (r.limited_by) {
     const big = "biggest_cost_before" in r.limited_by ? r.limited_by.biggest_cost_before : undefined;
-    out.push(`  Limited by ${r.limited_by.by}${r.limited_by.by === "your balance today" ? "" : ` on ${niceISO(r.limited_by.date)}`}`);
-    if (big) out.push(`  Biggest cost before then: ${big.name}, ${money(big.amount)} on ${niceISO(big.date)}`);
+    out.push(`  Limited by ${r.limited_by.by}${r.limited_by.by === "your balance today" ? "" : ` on ${when(r.limited_by.date)}`}`);
+    if (big) out.push(`  Biggest cost before then: ${big.name}, ${money(big.amount)} on ${when(big.date)}`);
   }
   const on = r.relies_on;
-  if (on) out.push(`  Counts on ${on.name} (${money(on.amount)}) arriving ${niceISO(on.date)}; without it: ${money(on.free_today_without_it)}`);
+  if (on) out.push(`  Counts on ${on.name} (${money(on.amount)}) arriving ${when(on.date)}; without it: ${money(on.free_today_without_it)}`);
   out.push(`  Checking ${money(r.checking)}, set aside ${money(r.set_aside)}`);
   if (s.below_set_aside_on || s.below_zero_on || r.free_today === null) out.push("");
-  if (s.below_set_aside_on) out.push(`  !! Balance dips into your set aside on ${niceISO(s.below_set_aside_on)}`);
-  if (s.below_zero_on) out.push(`  !! Balance goes BELOW ZERO on ${niceISO(s.below_zero_on)}`);
+  if (s.below_set_aside_on) out.push(`  !! Balance dips into your set aside on ${when(s.below_set_aside_on)}`);
+  if (s.below_zero_on) out.push(`  !! Balance goes BELOW ZERO on ${when(s.below_zero_on)}`);
   else if (r.free_today === null) out.push(`  Balance stays above zero through ${niceISO(s.looked_for_dips_until)}`);
   const lastWait = r.free_over_time_hidden ? "" : `none before ${niceISO(r.view_ends)}`;
   out.push(
     ...section("WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)", r.free_today === null ? [] : [
       ...table(
         [
-          ["From", "Free", "Gained", "Next increase in", ""],
+          ["From", "", "Free", "Gained", "Next increase after", ""],
           ...r.free_over_time.map((row, i) => [
             i === 0 ? "Today" : niceISO(row.from),
+            i === 0 ? "" : fromToday(r.today, row.from),
             money(row.free),
             row.gained === null ? "" : signed(row.gained),
-            row.wait_days === null ? lastWait : plural(row.wait_days, "day"),
+            row.wait_days === null ? lastWait : span(parseDate(row.from)!, parseDate(row.from)! + row.wait_days),
             row.note ? `← ${row.note}` : "",
           ]),
         ],
-        [1, 2],
+        [2, 3],
       ),
       ...moreLine(r.free_over_time_hidden, "step"),
     ]),
@@ -1205,8 +1237,10 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
         lines.push(o.type === "debt" ? "      Not paid off within 30 years" : `      Brings it to ${money(o.brings_to!)} of ${money(o.target!)}`);
       else
         lines.push(
-          `      ${verb} ${o.finished_on === today ? "today" : niceISO(o.finished_on!)}` +
-            (o.as_written === null ? " (nothing else is scheduled to)" : o.months_sooner! > 0 ? `, ${plural(o.months_sooner!, "month")} sooner` : ", less than a month sooner"),
+          `      ${verb} ${o.finished_on === today ? "today" : when(o.finished_on!)}` +
+            (o.as_written === null
+              ? " (nothing else is scheduled to)"
+              : o.months_sooner! > 0 ? `, ${span(parseDate(o.finished_on!)!, parseDate(o.as_written!)!)} sooner` : ", less than a month sooner"),
         );
       if (o.interest_saved! > 0) lines.push(`      Saves ${money(o.interest_saved!)} in interest`);
     }
@@ -1248,8 +1282,8 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
             ["", "As written", ...(r.free_today === null ? [] : ["Following priorities"])],
             ...r.finish_dates.map((f) => [
               f.name,
-              f.as_written !== null ? niceISO(f.as_written) : f.has_scheduled_payment ? "never" : "nothing scheduled",
-              ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : niceISO(f.following_priorities)]),
+              f.as_written !== null ? when(f.as_written) : f.has_scheduled_payment ? "never" : "nothing scheduled",
+              ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : when(f.following_priorities)]),
             ]),
           ]),
           ...(r.free_today === null ? [] : ["", "  As written: only scheduled payments. Following priorities: also acting on the suggestions below."]),
@@ -1258,14 +1292,30 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
     ),
   );
 
+  const free = r.free_today === null ? undefined : r.debt_free;
+  const debtFreeLines = !free
+    ? []
+    : [
+        `  ★ DEBT-FREE DAY: ${free.following_priorities === null ? `after ${niceISO(r.view_ends)} (try --years)` : when(free.following_priorities)}`,
+        free.as_written === null
+          ? "    Never, with only scheduled payments"
+          : free.as_written === free.following_priorities
+            ? "    The same day with only scheduled payments"
+            : `    With only scheduled payments: ${when(free.as_written)}`,
+        ...(r.suggestions.length ? [""] : []),
+      ];
+  const debtNames = new Set(r.finish_dates.filter((f) => f.type === "debt").map((f) => f.name));
+  const lastDebtRow = r.suggestions.findLast((t) => "completes" in t && debtNames.has(t.to) && t.date === free?.following_priorities);
   out.push(
     ...section("SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN", [
+      ...debtFreeLines,
       ...table(
         r.suggestions.map((t) => {
           const gone = "removes_payments" in t ? t.removes_payments : undefined;
           const removes = gone ? `; removes the ${money(gone.amount)} payment${gone.count > 1 ? "s from" : " on"} ${niceISO(gone.from)}` : "";
           const width = Math.max(...r.suggestions.map((s) => money(s.amount).length));
-          return [niceISO(t.date), `put ${money(t.amount).padStart(width)} toward ${t.to}`, "completes" in t ? `(${t.completes}${removes})` : ""];
+          const note = "completes" in t ? `(${t.completes}${removes})` : "";
+          return [niceISO(t.date), fromToday(r.today, t.date), `put ${money(t.amount).padStart(width)} toward ${t.to}`, t === lastDebtRow ? `${note}  ★ debt free` : note];
         }),
       ),
       ...moreLine(r.suggestions_hidden, "suggestion"),
@@ -1278,8 +1328,8 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
       "YEAR BY YEAR, AS WRITTEN   (today's dollars, if returns are after inflation)",
       r.yearly.length
         ? table(
-            [["By", "Checking", "Free", "Debt owed", "Saved"], ...r.yearly.map((y) => [niceISO(y.by), money(y.checking), y.free === null ? "-" : money(y.free), money(y.debt_owed), money(y.saved)])],
-            [1, 2, 3, 4],
+            [["By", "", "Checking", "Free", "Debt owed", "Saved"], ...r.yearly.map((y) => [niceISO(y.by), `in ${span(parseDate(r.today)!, parseDate(y.by)! + 1)}`, money(y.checking), y.free === null ? "-" : money(y.free), money(y.debt_owed), money(y.saved)])],
+            [2, 3, 4, 5],
           )
         : [],
     ),
@@ -1290,7 +1340,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
 }
 
 type Explained = ReturnType<typeof explain>;
-function renderExplain(result: Explained): string {
+function renderExplain(result: Explained, today: string): string {
   if (result.path) {
     const r = result as Extract<Explained, { path: unknown[] }>;
     const head = r.free_today === null
@@ -1299,9 +1349,9 @@ function renderExplain(result: Explained): string {
     if (!r.path.length) return [...head, r.free_today === null ? "" : "  Your balance today is the lowest point.", ""].join("\n");
     return [
       ...head,
-      ...section(`HOW YOUR BALANCE GETS FROM ${money(r.checking)} TO ${r.free_today === null ? money(r.lowest_balance) : "ITS LOWEST"} ON ${niceISO(r.limited_by.date)}`, [
+      ...section(`HOW YOUR BALANCE GETS FROM ${money(r.checking)} TO ${r.free_today === null ? money(r.lowest_balance) : "ITS LOWEST"} ON ${niceISO(r.limited_by.date)}, ${fromToday(today, r.limited_by.date).toUpperCase()}`, [
         ...(r.path_hidden ? [`  … ${r.path_hidden} earlier (--verbose shows all)`] : []),
-        ...table(r.path.map((t) => [niceISO(t.date), t.name, signed(t.amount), money(t.balance)]), [2, 3]),
+        ...table(r.path.map((t) => [niceISO(t.date), fromToday(today, t.date), t.name, signed(t.amount), money(t.balance)]), [3, 4]),
         "",
         "  On any one day, money out is counted before money in.",
       ]),
@@ -1311,7 +1361,7 @@ function renderExplain(result: Explained): string {
   return [
     `${r.name} (${r.type}${r.priority ? `, priority ${r.priority}` : ""}${r.essential ? ", essential" : ""})`,
     `  ${money(r.next_12_months)} over the next 12 months`,
-    ...section("UPCOMING", r.upcoming.length ? table(r.upcoming.map((u) => [niceISO(u.date), signed(u.amount)]), [1]) : ["  nothing scheduled"]),
+    ...section("UPCOMING", r.upcoming.length ? table(r.upcoming.map((u) => [niceISO(u.date), fromToday(today, u.date), signed(u.amount)]), [2]) : ["  nothing scheduled"]),
   ].join("\n") + "\n";
 }
 
@@ -1326,8 +1376,8 @@ type EditResult = {
   free_today_after: number | null;
   warnings: string[];
 };
-function renderEdit(r: EditResult): string {
-  const what = r.action === "move" ? `Moved ${r.name} from ${niceISO(r.from!)} to ${niceISO(r.to!)}` : `Skipped ${r.name} on ${niceISO(r.date!)}`;
+function renderEdit(r: EditResult, today: string): string {
+  const what = r.action === "move" ? `Moved ${r.name} from ${niceISO(r.from!)} to ${dated(today, r.to!)}` : `Skipped ${r.name} on ${dated(today, r.date!)}`;
   const free = r.free_today_before === null || r.free_today_after === null ? "" : `\n  FREE TODAY   ${money(r.free_today_before)} → ${money(r.free_today_after)}`;
   return `${what} in ${r.file}${free}\n`;
 }
@@ -1645,7 +1695,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
       emit(full, () => renderProject(file, result, files));
     } else if (command === "explain") {
       const result = explain(loadModel(source), options, rest[0]);
-      emit(result, () => renderExplain(result));
+      emit(result, () => renderExplain(result, iso(today)));
     } else {
       const [name, date, to] = rest;
       const change = edit(source, command as "move" | "skip", today, name, date, to);
@@ -1661,7 +1711,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
         free_today_after: change.after,
         warnings: change.after === null ? ["the file is edited, but has stale balances, so free money was not computed. Run `project`."] : [],
       };
-      emit(result, () => renderEdit(result));
+      emit(result, () => renderEdit(result, iso(today)));
     }
     return done(0);
   } catch (error) {

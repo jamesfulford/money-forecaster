@@ -29,11 +29,11 @@ Card (debt, priority 2)
 
 UPCOMING
 
-  Dec 20 2026   -100
-  Jan 20 2027   -100
-  Feb 20 2027   -100
-  Mar 20 2027   -100
-  Apr 20 2027   -100
-  May 20 2027   -100
-  Jun 20 2027   -100
-  Jul 20 2027   -100
+  Dec 20 2026   in 7 days            -100
+  Jan 20 2027   in 1 month 7 days    -100
+  Feb 20 2027   in 2 months 7 days   -100
+  Mar 20 2027   in 3 months 7 days   -100
+  Apr 20 2027   in 4 months 7 days   -100
+  May 20 2027   in 5 months 7 days   -100
+  Jun 20 2027   in 6 months 7 days   -100
+  Jul 20 2027   in 7 months 7 days   -100

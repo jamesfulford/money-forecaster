@@ -23,24 +23,24 @@ solomon.yaml · today is Dec 13 2026
   Limited by your balance today
   Checking 300, set aside 500
 
-  !! Balance dips into your set aside on Dec 13 2026
+  !! Balance dips into your set aside on Dec 13 2026 (today)
 
 
 WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
-  From         Free   Gained   Next increase in
-  Today        -200            19 days
-  Jan 1 2027   -100     +100   31 days            ← longest wait
-  Feb 1 2027      0     +100   28 days
-  Mar 1 2027    100     +100   31 days
-  Apr 1 2027    200     +100   30 days
-  May 1 2027    300     +100   31 days
-  Jun 1 2027    400     +100   30 days
-  Jul 1 2027    500     +100   31 days
-  Aug 1 2027    600     +100   31 days
-  Sep 1 2027    700     +100   30 days
-  Oct 1 2027    800     +100   31 days
-  Nov 1 2027    900     +100   30 days
+  From                                Free   Gained   Next increase after
+  Today                               -200            19 days
+  Jan 1 2027   in 19 days             -100     +100   1 month               ← longest wait
+  Feb 1 2027   in 1 month 19 days        0     +100   1 month
+  Mar 1 2027   in 2 months 16 days     100     +100   1 month
+  Apr 1 2027   in 3 months 19 days     200     +100   1 month
+  May 1 2027   in 4 months 18 days     300     +100   1 month
+  Jun 1 2027   in 5 months 19 days     400     +100   1 month
+  Jul 1 2027   in 6 months 18 days     500     +100   1 month
+  Aug 1 2027   in 7 months 19 days     600     +100   1 month
+  Sep 1 2027   in 8 months 19 days     700     +100   1 month
+  Oct 1 2027   in 9 months 18 days     800     +100   1 month
+  Nov 1 2027   in 10 months 19 days    900     +100   1 month
 
   … 1 more step (--verbose shows all)
 
@@ -57,18 +57,18 @@ BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
 FINISH DATES
 
          As written          Following priorities
-  Trip   nothing scheduled   Jul 1 2027
+  Trip   nothing scheduled   Jul 1 2027 (in 6 months 18 days)
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
 SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Mar 1 2027   put 100 toward Trip
-  Apr 1 2027   put 100 toward Trip
-  May 1 2027   put 100 toward Trip
-  Jun 1 2027   put 100 toward Trip
-  Jul 1 2027   put 100 toward Trip   (fills it)
+  Mar 1 2027   in 2 months 16 days   put 100 toward Trip
+  Apr 1 2027   in 3 months 19 days   put 100 toward Trip
+  May 1 2027   in 4 months 18 days   put 100 toward Trip
+  Jun 1 2027   in 5 months 19 days   put 100 toward Trip
+  Jul 1 2027   in 6 months 18 days   put 100 toward Trip   (fills it)
 
   Nothing has been moved. If you do one, update checking and that item's balance.
 

@@ -27,25 +27,25 @@ solomon.yaml · today is Dec 13 2026
 
 
   FREE TODAY            3,900
-  Limited by Card on Dec 20 2026
+  Limited by Card on Dec 20 2026 (in 7 days)
   Checking 5,000, set aside 1,000
 
 
 WHEN MORE MONEY FREES UP   (if nothing extra is spent or moved)
 
-  From           Free   Gained   Next increase in
-  Today         3,900            19 days
-  Jan 1 2027    4,700     +800   31 days            ← longest wait
-  Feb 1 2027    5,500     +800   28 days
-  Mar 1 2027    6,300     +800   31 days
-  Apr 1 2027    7,100     +800   30 days
-  May 1 2027    7,900     +800   31 days
-  Jun 1 2027    8,700     +800   30 days
-  Jul 1 2027    9,500     +800   31 days
-  Aug 1 2027   10,300     +800   31 days
-  Sep 1 2027   11,100     +800   30 days
-  Oct 1 2027   11,900     +800   31 days
-  Nov 1 2027   12,700     +800   30 days
+  From                                  Free   Gained   Next increase after
+  Today                                3,900            19 days
+  Jan 1 2027   in 19 days              4,700     +800   1 month               ← longest wait
+  Feb 1 2027   in 1 month 19 days      5,500     +800   1 month
+  Mar 1 2027   in 2 months 16 days     6,300     +800   1 month
+  Apr 1 2027   in 3 months 19 days     7,100     +800   1 month
+  May 1 2027   in 4 months 18 days     7,900     +800   1 month
+  Jun 1 2027   in 5 months 19 days     8,700     +800   1 month
+  Jul 1 2027   in 6 months 18 days     9,500     +800   1 month
+  Aug 1 2027   in 7 months 19 days    10,300     +800   1 month
+  Sep 1 2027   in 8 months 19 days    11,100     +800   1 month
+  Oct 1 2027   in 9 months 18 days    11,900     +800   1 month
+  Nov 1 2027   in 10 months 19 days   12,700     +800   1 month
 
   … 109 more steps (--verbose shows all)
 
@@ -56,11 +56,11 @@ WHAT COULD YOU DO WITH YOUR FREE MONEY?   (alternatives: pick one)
       Finished today (nothing else is scheduled to)
 
   Put 3,000 toward Card
-      Paid off today, 48 months sooner
+      Paid off today, 4 years sooner
       Saves 1,873.26 in interest
 
   Put 2,000 toward Trip
-      Finished today, 20 months sooner
+      Finished today, 1 year 7 months sooner
 
 
 BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
@@ -84,38 +84,41 @@ IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
 
 FINISH DATES
 
-            As written          Following priorities
-  Starter   nothing scheduled   Dec 13 2026
-  Card      Dec 20 2030         Dec 13 2026
-  Trip      Aug 2 2028          Feb 1 2027
+            As written                        Following priorities
+  Starter   nothing scheduled                 Dec 13 2026 (today)
+  Card      Dec 20 2030 (in 4 years)          Dec 13 2026 (today)
+  Trip      Aug 2 2028 (in 1 year 7 months)   Feb 1 2027 (in 1 month 19 days)
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
 
 SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
-  Dec 13 2026   put   500 toward Starter   (fills it)
-  Dec 13 2026   put 3,000 toward Card      (pays it off; removes the 100 payments from Dec 20 2026)
-  Dec 13 2026   put   500 toward Trip
-  Jan 1 2027    put   900 toward Trip
-  Feb 1 2027    put   500 toward Trip      (fills it; removes the 100 payments from Feb 2 2027)
+  ★ DEBT-FREE DAY: Dec 13 2026 (today)
+    With only scheduled payments: Dec 20 2030 (in 4 years)
+
+  Dec 13 2026   today                put   500 toward Starter   (fills it)
+  Dec 13 2026   today                put 3,000 toward Card      (pays it off; removes the 100 payments from Dec 20 2026)  ★ debt free
+  Dec 13 2026   today                put   500 toward Trip
+  Jan 1 2027    in 19 days           put   900 toward Trip
+  Feb 1 2027    in 1 month 19 days   put   500 toward Trip      (fills it; removes the 100 payments from Feb 2 2027)
 
   Nothing has been moved. If you do one, update checking and that item's balance.
 
 
 YEAR BY YEAR, AS WRITTEN   (today's dollars, if returns are after inflation)
 
-  By              Checking         Free   Debt owed   Saved
-  Dec 12 2027       14,600       13,500    2,527.20   1,700
-  Dec 12 2028       24,600       23,500    1,915.38   2,500
-  Dec 12 2029       35,400       34,300    1,115.58   2,500
-  Dec 12 2030       46,200    45,126.78       72.80   2,500
-  Dec 12 2031    58,126.78    57,126.78           0   2,500
-  Dec 12 2032    70,126.78    69,126.78           0   2,500
-  Dec 12 2033    82,126.78    81,126.78           0   2,500
-  Dec 12 2034    94,126.78    93,126.78           0   2,500
-  Dec 12 2035   106,126.78   105,126.78           0   2,500
-  Dec 12 2036   118,126.78   117,126.78           0   2,500
+  By                            Checking         Free   Debt owed   Saved
+  Dec 12 2027   in 1 year         14,600       13,500    2,527.20   1,700
+  Dec 12 2028   in 2 years        24,600       23,500    1,915.38   2,500
+  Dec 12 2029   in 3 years        35,400       34,300    1,115.58   2,500
+  Dec 12 2030   in 4 years        46,200    45,126.78       72.80   2,500
+  Dec 12 2031   in 5 years     58,126.78    57,126.78           0   2,500
+  Dec 12 2032   in 6 years     70,126.78    69,126.78           0   2,500
+  Dec 12 2033   in 7 years     82,126.78    81,126.78           0   2,500
+  Dec 12 2034   in 8 years     94,126.78    93,126.78           0   2,500
+  Dec 12 2035   in 9 years    106,126.78   105,126.78           0   2,500
+  Dec 12 2036   in 10 years   118,126.78   117,126.78           0   2,500
 
 
 MORE DETAIL
