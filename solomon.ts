@@ -256,7 +256,8 @@ export type Item = {
   node: Node;
   amount: number;
   schedule?: Schedule;
-  essential: boolean;
+  inEmergencyFund: boolean;
+  mortgage?: boolean;
   skip: Set<Day>;
   change: Map<Day, number>;
   move: Map<Day, Day>;
@@ -364,7 +365,7 @@ export function loadModel(source: string): Model {
     seen.set(name.toLowerCase(), line);
   };
   const blank = (name: string, kind: Kind, node: Node): Item => ({
-    name, kind, node, amount: 0, essential: false, skip: new Set(), change: new Map(), move: new Map(), apr: 0, growth: 0,
+    name, kind, node, amount: 0, inEmergencyFund: false, skip: new Set(), change: new Map(), move: new Map(), apr: 0, growth: 0,
   });
 
   const schedule = (item: Item, f: Record<string, Entry>): Schedule | undefined => {
@@ -477,13 +478,13 @@ export function loadModel(source: string): Model {
     }
   };
 
-  const essential = (f: Record<string, Entry>): boolean => {
-    if (!f.essential) return false;
-    const raw = text(f.essential, "essential");
-    if (raw !== "true" && raw !== "false") bad(f.essential.line, `essential should be true or false, not "${raw}"`);
+  const yes = (f: Record<string, Entry>, key: string): boolean => {
+    if (!f[key]) return false;
+    const raw = text(f[key], key);
+    if (raw !== "true" && raw !== "false") bad(f[key].line, `${key} should be true or false, not "${raw}"`);
     return raw === "true";
   };
-  const EXCEPTIONS = ["until", "times", "skip", "change", "move", "essential"];
+  const EXCEPTIONS = ["until", "times", "skip", "change", "move", "in_emergency_fund"];
 
   for (const [section, kind] of [["income", "income"], ["expenses", "expense"]] as const) {
     const s = top[section];
@@ -495,7 +496,7 @@ export function loadModel(source: string): Model {
     for (const entry of s.node.entries) {
       claim(entry.key, entry.line);
       const item = blank(entry.key, kind, entry.node);
-      const f = fields(entry.node, `"${entry.key}"`, ["amount", "every", "on", ...EXCEPTIONS.filter((k) => kind === "expense" || k !== "essential")]);
+      const f = fields(entry.node, `"${entry.key}"`, ["amount", "every", "on", ...EXCEPTIONS.filter((k) => kind === "expense" || k !== "in_emergency_fund")]);
       if (entry.node.kind !== "map") continue;
       const before = problems.length;
       if (f.every && f.on) bad(f.on.line, `"${entry.key}" has both "every" and "on"`, `"every" repeats; "on" is for one-off dates.`);
@@ -518,7 +519,7 @@ export function loadModel(source: string): Model {
         } else item.schedule = schedule(item, f);
       }
       if (f.on) for (const k of ["until", "times"]) if (f[k]) bad(f[k].line, `"${k}" only works with "every"`);
-      item.essential = essential(f);
+      item.inEmergencyFund = yes(f, "in_emergency_fund");
       if (problems.length === before) exceptions(item, f);
       items.push(item);
     }
@@ -537,7 +538,7 @@ export function loadModel(source: string): Model {
         }
         const kind = found[0];
         const payKey = kind === "debt" ? "pay" : "save";
-        const own = { debt: ["balance", "apr"], goal: ["target", "saved"], fund: ["months", "target", "saved"], invest: ["saved", "return"] }[kind];
+        const own = { debt: ["balance", "apr", "mortgage"], goal: ["target", "saved"], fund: ["months", "target", "saved"], invest: ["saved", "return"] }[kind];
         const f = fields(node, `this ${kind}`, [kind, ...own, payKey, "every", ...EXCEPTIONS]);
         const name = text(f[kind], `"${kind}"`);
         if (!name) continue;
@@ -553,6 +554,7 @@ export function loadModel(source: string): Model {
         if (kind === "debt") {
           if (!f.apr) bad(node.line, `debts need "apr" (${name})`, "Example: apr: 8%  (use 0% for interest-free)");
           else if ((item.apr = percent(f.apr, "apr")) < 0) bad(f.apr.line, "apr cannot be negative");
+          item.mortgage = yes(f, "mortgage");
         }
         if (f.return) item.growth = percent(f.return, "return");
         if (kind === "goal") {
@@ -560,7 +562,7 @@ export function loadModel(source: string): Model {
           else item.target = positive(f.target, "target");
         }
         if (kind === "fund") {
-          if (!f.months === !f.target) bad(node.line, `fund "${name}" needs exactly one of "months" or "target"`, `"months: 3" covers 3 months of essential costs; "target: 1000" is a fixed amount.`);
+          if (!f.months === !f.target) bad(node.line, `fund "${name}" needs exactly one of "months" or "target"`, `"months: 3" covers 3 months of the costs marked in_emergency_fund; "target: 1000" is a fixed amount.`);
           if (f.months) item.months = positive(f.months, "months");
           if (f.target) item.target = positive(f.target, "target");
           if (item.months !== undefined && !Number.isInteger(item.months)) bad(f.months.line, "months must be a whole number");
@@ -568,7 +570,7 @@ export function loadModel(source: string): Model {
         if (!f[payKey] !== !f.every) bad(node.line, `"${name}" needs both "${payKey}" and "every", or neither`);
         if (f[payKey]) item.amount = positive(f[payKey], payKey) || 0;
         item.schedule = schedule(item, f);
-        item.essential = essential(f);
+        item.inEmergencyFund = yes(f, "in_emergency_fund");
         if (!f.every) for (const k of EXCEPTIONS.slice(0, -1)) if (f[k]) bad(f[k].line, `"${k}" needs a scheduled payment ("${payKey}" and "every")`);
         if (problems.length === before) exceptions(item, f);
         items.push(item);
@@ -633,14 +635,14 @@ const dailyRate = (apr: number) => (Math.pow(1 + apr / 12, 12) - 1) / 365;
 
 function targetOf(model: Model, item: Item, today: Day): number {
   if (item.kind === "invest") return Infinity;
-  return item.target ?? essentialCost(model, today, item.months!);
+  return item.target ?? emergencyCost(model, today, item.months!);
 }
 
-function essentialCost(model: Model, today: Day, months: number): number {
+function emergencyCost(model: Model, today: Day, months: number): number {
   const end = addMonths(today, months) - 1;
   let total = 0;
   for (const item of model.items)
-    if (item.essential && item.kind !== "fund") for (const o of occurrences(item, today, end)) total += o.amount;
+    if (item.inEmergencyFund && item.kind !== "fund") for (const o of occurrences(item, today, end)) total += o.amount;
   return cents(total);
 }
 
@@ -845,7 +847,7 @@ function fileWarnings(model: Model, today: Day): string[] {
       out.push(`${item.name}: the payment may not cover the interest, so it may never be paid off.`);
     if (item.balance && item.kind !== "invest" && (item.kind === "debt" ? item.balance.amount === 0 : item.balance.amount >= targetOf(model, item, today)))
       out.push(`${item.name} is already ${item.kind === "debt" ? "paid off" : "fully funded"}.`);
-    if (item.months !== undefined && !model.items.some((i) => i.essential)) out.push(`${item.name} counts months of essential costs, but nothing is marked "essential: true".`);
+    if (item.months !== undefined && !model.items.some((i) => i.inEmergencyFund)) out.push(`${item.name} counts months of costs, but nothing is marked "in_emergency_fund: true".`);
   }
   const firstInvest = model.items.findIndex((i) => i.kind === "invest");
   if (firstInvest >= 0)
@@ -999,13 +1001,14 @@ function project(model: Model, o: Options) {
     };
   });
   // The day the last debt is gone.
-  const debts = queue.filter((i) => i.kind === "debt" && i.balance!.amount > 0);
+  const debts = queue.filter((i) => i.kind === "debt" && !i.mortgage && i.balance!.amount > 0);
+  const mortgages = queue.filter((i) => i.mortgage).map((i) => i.name);
   const lastPayoff = (states: typeof written.states, by: Day) => {
     const days = debts.map((i) => states.get(i)!.finished);
     return days.every((d) => d !== undefined && d <= by) ? iso(Math.max(...(days as Day[]))) : null;
   };
   const debtFree = debts.length
-    ? { following_priorities: downward ? null : lastPayoff(plan.sim.states, viewEnd), as_written: lastPayoff(written.states, p.farEnd) }
+    ? { following_priorities: downward ? null : lastPayoff(plan.sim.states, viewEnd), as_written: lastPayoff(written.states, p.farEnd), not_counting: mortgages.length ? mortgages : undefined }
     : undefined;
 
   // A transfer that finishes an item also cancels the payments that would have followed.
@@ -1021,7 +1024,7 @@ function project(model: Model, o: Options) {
     };
   });
 
-  const essentials = model.items.filter((i) => i.essential).map((i) => i.name);
+  const covered = model.items.filter((i) => i.inEmergencyFund).map((i) => i.name);
   const yearly = o.years < 2 ? [] : Array.from({ length: o.years }, (_, k) => {
     const day = addMonths(today, 12 * (k + 1)) - 1;
     const owned = (kinds: Kind[]) => cents(queue.filter((i) => kinds.includes(i.kind)).reduce((a, i) => a + written.valueAt(i, day), 0));
@@ -1072,8 +1075,8 @@ function project(model: Model, o: Options) {
       total_in: moneyIn,
       total_out: moneyOut,
     },
-    emergency_costs: essentials.length ? [1, 3, 6, 12].map((months) => ({ months, cost: essentialCost(model, today, months) })) : [],
-    essential_items: verbose ? essentials : undefined,
+    emergency_costs: covered.length ? [1, 3, 6, 12].map((months) => ({ months, cost: emergencyCost(model, today, months) })) : [],
+    emergency_fund_items: verbose ? covered : undefined,
     finish_dates: finishDates,
     debt_free: debtFree,
     suggestions: cap(suggestions, SUGGESTIONS),
@@ -1135,7 +1138,7 @@ function explain(model: Model, o: Options, name?: string) {
     name: item.name,
     type: item.kind,
     priority: item.balance ? model.items.filter((i) => i.balance).indexOf(item) + 1 : null,
-    essential: item.essential,
+    in_emergency_fund: item.inEmergencyFund,
     next_12_months: cents(year.reduce((a, f) => a + Math.abs(f.amount), 0)),
     upcoming: (verbose ? shown : shown.slice(0, 8)).map((f) => ({ date: iso(f.date), amount: f.amount })),
     warnings,
@@ -1267,9 +1270,9 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   );
 
   out.push(
-    ...section("IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)", [
+    ...section("EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)", [
       ...table(r.emergency_costs.map((e) => [plural(e.months, "month"), money(e.cost)]), [1]),
-      ...(r.essential_items ? ["", `  Essential: ${r.essential_items.join(", ")}`] : []),
+      ...(r.emergency_fund_items ? ["", `  Counted: ${r.emergency_fund_items.join(", ")}`] : []),
     ].slice(r.emergency_costs.length ? 0 : 2)),
   );
 
@@ -1296,7 +1299,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   const debtFreeLines = !free
     ? []
     : [
-        `  ★ DEBT-FREE DAY: ${free.following_priorities === null ? `after ${niceISO(r.view_ends)} (try --years)` : when(free.following_priorities)}`,
+        `  ★ DEBT-FREE DAY${free.not_counting ? ` (not counting ${free.not_counting.join(", ")})` : ""}: ${free.following_priorities === null ? `after ${niceISO(r.view_ends)} (try --years)` : when(free.following_priorities)}`,
         free.as_written === null
           ? "    Never, with only scheduled payments"
           : free.as_written === free.following_priorities
@@ -1304,7 +1307,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
             : `    With only scheduled payments: ${when(free.as_written)}`,
         ...(r.suggestions.length ? [""] : []),
       ];
-  const debtNames = new Set(r.finish_dates.filter((f) => f.type === "debt").map((f) => f.name));
+  const debtNames = new Set(r.finish_dates.filter((f) => f.type === "debt" && !free?.not_counting?.includes(f.name)).map((f) => f.name));
   const lastDebtRow = r.suggestions.findLast((t) => "completes" in t && debtNames.has(t.to) && t.date === free?.following_priorities);
   out.push(
     ...section("SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN", [
@@ -1359,7 +1362,7 @@ function renderExplain(result: Explained, today: string): string {
   }
   const r = result as Extract<Explained, { upcoming: unknown[] }>;
   return [
-    `${r.name} (${r.type}${r.priority ? `, priority ${r.priority}` : ""}${r.essential ? ", essential" : ""})`,
+    `${r.name} (${r.type}${r.priority ? `, priority ${r.priority}` : ""}${r.in_emergency_fund ? ", in emergency fund" : ""})`,
     `  ${money(r.next_12_months)} over the next 12 months`,
     ...section("UPCOMING", r.upcoming.length ? table(r.upcoming.map((u) => [niceISO(u.date), fromToday(today, u.date), signed(u.amount)]), [2]) : ["  nothing scheduled"]),
   ].join("\n") + "\n";
@@ -1589,18 +1592,18 @@ File format (amounts are positive; every balance carries its date):
   income:
     Paycheck: { amount: 2400, every: "month on 1, 15" }
   expenses:
-    Rent: { amount: 1500, every: month on 1, essential: true }
+    Rent: { amount: 1500, every: month on 1, in_emergency_fund: true }
     Tuition:
       on: { 2027-01-15: 3800 }           # one-off dates
   priorities:                            # spare money fills these from the top
-    - fund: Emergency                    # months (of essential costs) or target
+    - fund: Emergency                    # months (of in_emergency_fund costs) or target
       months: 3
       saved: 1000.00 as of 2026-12-13
     - debt: Car loan                     # pay + every IS the expense; don't repeat it
       balance: 4000.00 as of 2026-12-13
       apr: 8%
       pay: 250
-      every: month on 25
+      every: month on 25                 # mortgage: true leaves it out of debt-free day
     - goal: Vacation                     # save + every optional
       target: 2000
       saved: 500.00 as of 2026-12-13
@@ -1611,7 +1614,7 @@ File format (amounts are positive; every balance carries its date):
   every:   week on fri | week on mon, thu | 2 weeks from <date> | month on 1, 15 |
            month on last | 3 months from <date> | year on 04-15 | 2 years from <date>
            "from <date>" is any real occurrence. Days past month end mean the last day.
-  extras:  until: <date>    times: <n> (needs from)    essential: true
+  extras:  until: <date>    times: <n> (needs from)    in_emergency_fund: true
            skip: [<date>]   change: { <date>: <amount> }   move: { <date>: <new date> }
            skip/change/move affect that ONE occurrence, named by the date the
            schedule produces. For a lasting change, end the rule with "until" and add

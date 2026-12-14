@@ -87,6 +87,61 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 
 When spending exceeds income over the projection, there is no `free` figure (`free_today` is null). Say so plainly, give the dates the balance drops below `set_aside` and zero, and look with the user at what to cut, delay or earn. Do not work out a spendable amount yourself.
 
+## Ramsey's baby steps
+
+Use this when the user follows Dave Ramsey's plan, or asks what order to put their priorities in. It is one approach: offer it, and let the user choose.
+
+| Step | In the file |
+|---|---|
+| 1. $1,000 starter emergency fund, for peace of mind | `set_aside: 1000`. Done when `free` is 0 or more. |
+| 2. Pay off all debt except the house | A `debt` for each, at the top of `priorities`. Debt-free day is the goal to talk about. |
+| 3. Emergency fund of 3 to 6 months of expenses | `fund` with `months: 3` (up to 6), below the debts. |
+| 4. Invest 15% of household income for retirement | `save` and `every` on the `invest` entry, starting `from` the date step 3 finishes. 15% of income before tax; leave out what already comes out of the paycheck. |
+| 5. Save for children's college | `goal` below the emergency fund. |
+| 6. Pay off the home early | `debt` with `mortgage: true`, below the above. |
+| 7. Build wealth and give | The `invest` entry, last: with no target, it takes whatever is left. |
+
+```yaml
+set_aside: 1000                      # step 1
+priorities:
+  - goal: Car repairs                # likely soon, so saved during step 2
+    target: 800
+    saved: 0.00 as of 2026-12-13
+  - debt: Medical bill               # step 2, smallest balance first
+    balance: 900.00 as of 2026-12-13
+    apr: 0%
+    pay: 50
+    every: month on 10
+  - debt: Car loan
+    balance: 4000.00 as of 2026-12-13
+    apr: 8%
+    pay: 250
+    every: month on 25
+    in_emergency_fund: true
+  - fund: Emergency                  # step 3
+    months: 3
+    saved: 0.00 as of 2026-12-13
+  - goal: College                    # step 5
+    target: 20000
+    saved: 0.00 as of 2026-12-13
+  - debt: Mortgage                   # step 6
+    mortgage: true
+    balance: 180000.00 as of 2026-12-13
+    apr: 6%
+    pay: 1300
+    every: month on 1
+    in_emergency_fund: true
+  - invest: Retirement               # step 4 is the scheduled amount; step 7 is the rest
+    saved: 0.00 as of 2026-12-13
+    save: 900                        # 15% of 6,000 a month before tax
+    every: month on 1 from 2027-06-01   # when step 3 finishes; rerun and update if that date moves
+```
+
+- **Debt order.** Ramsey orders debts smallest balance first, because early wins keep people going. Highest `apr` first costs less interest but can feel slow. The tool follows the order in the file either way. To compare, run a copy with the other order and show the debt-free day and interest for both, then let the user pick.
+- **Likely expenses.** Some save for a near, probable cost (car repair, a birth, a move) during step 2, as a `goal` above the debts. Ask how likely it is and when.
+- **Emergency fund.** `months` counts only items marked `in_emergency_fund: true`: what the user would still pay if income stopped. Go through the list with them (housing, food, utilities, transport, insurance, minimum debt payments).
+- **Mortgage.** `mortgage: true` keeps it out of debt-free day.
+
 ## Keep it current
 
 - After any edit, run `project` and tell the user what changed.

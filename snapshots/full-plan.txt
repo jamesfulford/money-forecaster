@@ -17,9 +17,9 @@ expenses:
   Rent:
     amount: 1500
     every: month on 1
-    essential: true
+    in_emergency_fund: true
     move: { 2027-01-01: 2027-01-08 }
-  Groceries: { amount: 140, every: week on sat, essential: true }
+  Groceries: { amount: 140, every: week on sat, in_emergency_fund: true }
   Gym:
     amount: 45
     every: month on 5
@@ -32,7 +32,7 @@ expenses:
   Car insurance:
     amount: 640
     every: 6 months from 2027-03-25
-    essential: true
+    in_emergency_fund: true
   Tuition:
     on:
       2027-01-15: 3800
@@ -48,7 +48,7 @@ priorities:
     apr: 8%
     pay: 250
     every: month on 25
-    essential: true
+    in_emergency_fund: true
 
   - goal: Vacation
     target: 2000
@@ -120,7 +120,7 @@ BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
       … 3 more (--verbose shows all)
 
 
-IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
+EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)
 
   1 month      2,310
   3 months     6,930

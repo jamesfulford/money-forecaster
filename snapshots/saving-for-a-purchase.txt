@@ -6,7 +6,7 @@ set_aside: 1000
 income:
   Pay: { amount: 2000, every: month on 1 }
 expenses:
-  Rent: { amount: 1000, every: month on 5, essential: true }
+  Rent: { amount: 1000, every: month on 5, in_emergency_fund: true }
 priorities:
   - fund: Starter
     target: 1000
@@ -80,7 +80,7 @@ BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
     Trip   goal    1,200    5%
 
 
-IF INCOME STOPPED: UPCOMING ESSENTIAL COSTS   (items marked essential only)
+EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)
 
   1 month      1,000
   3 months     3,000

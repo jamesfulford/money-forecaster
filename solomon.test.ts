@@ -219,7 +219,7 @@ const PRIORITIES = lines(
   "income:",
   "  Pay: { amount: 2000, every: month on 1 }",
   "expenses:",
-  "  Rent: { amount: 1000, every: month on 5, essential: true }",
+  "  Rent: { amount: 1000, every: month on 5, in_emergency_fund: true }",
   "priorities:",
   "  - fund: Starter",
   "    target: 1000",
@@ -360,6 +360,12 @@ describe("priorities", () => {
     expect(solomon(BASIC).project().debt_free).toBeUndefined();
   });
 
+  test("a mortgage does not hold back debt-free day", () => {
+    const home = "  - debt: Home\n    mortgage: true\n    balance: 90000 as of 2026-12-13\n    apr: 6%\n    pay: 100\n    every: month on 1\n";
+    expect(solomon(PRIORITIES + home).project().debt_free).toMatchObject({ following_priorities: TODAY, not_counting: ["Home"] });
+    expect(solomon(PRIORITIES + home).run("project").stdout).toContain("DEBT-FREE DAY (not counting Home): Dec 13 2026");
+  });
+
   test("where a purchase sits in the priorities decides its date and what it delays", () => {
     const car = "  - goal: Car\n    target: 5000\n    saved: 0 as of 2026-12-13\n";
     const finish = (file: string) =>
@@ -389,7 +395,7 @@ describe("priorities", () => {
     expect(app.explain("Loan").upcoming.map((u: { amount: number }) => u.amount)).toEqual([-100, -100, -50]);
   });
 
-  test("emergency costs count only essential items, and size a months-based fund", () => {
+  test("emergency costs count only items marked for the fund, and size a months-based fund", () => {
     const r = solomon(PRIORITIES.replace("target: 1000\n", "months: 3\n")).project();
     expect(r.emergency_costs.map((c: { cost: number }) => c.cost)).toEqual([1000, 3000, 6000, 12000]);
     expect(r.finish_dates[0]).toMatchObject({ name: "Starter", target: 3000 });

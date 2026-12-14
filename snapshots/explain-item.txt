@@ -6,7 +6,7 @@ set_aside: 1000
 income:
   Pay: { amount: 2000, every: month on 1 }
 expenses:
-  Rent: { amount: 1000, every: month on 5, essential: true }
+  Rent: { amount: 1000, every: month on 5, in_emergency_fund: true }
 priorities:
   - fund: Starter
     target: 1000
