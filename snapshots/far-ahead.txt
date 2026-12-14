@@ -1,6 +1,6 @@
-$ cashflows project --years 10    (today: 2026-12-13, exit 0)
+$ money-forecaster project --years 10    (today: 2026-12-13, exit 0)
 
-──── cashflows.yaml ────
+──── money-forecaster.yaml ────
 checking: 5000 as of 2026-12-13
 set_aside: 1000
 income:
@@ -23,7 +23,7 @@ priorities:
     every: month on 2
 
 ──── stdout ────
-cashflows.yaml · today is Dec 13 2026
+money-forecaster.yaml · today is Dec 13 2026
 
 
   FREE TODAY            3,900
@@ -123,6 +123,6 @@ YEAR BY YEAR, AS WRITTEN   (today's dollars, if returns are after inflation)
 
 MORE DETAIL
 
-  Chart               .cashflows/cashflows/chart.html
-  Every transaction   .cashflows/cashflows/ledger.csv
-  Suggestions         .cashflows/cashflows/suggestions.csv
+  Chart               .money-forecaster/money-forecaster/chart.html
+  Every transaction   .money-forecaster/money-forecaster/ledger.csv
+  Suggestions         .money-forecaster/money-forecaster/suggestions.csv

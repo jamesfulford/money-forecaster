@@ -1,6 +1,6 @@
-$ cashflows project    (today: 2026-12-13, exit 0)
+$ money-forecaster project    (today: 2026-12-13, exit 0)
 
-──── cashflows.yaml ────
+──── money-forecaster.yaml ────
 checking: 1000 as of 2026-12-13
 set_aside: 100
 income:
@@ -9,7 +9,7 @@ expenses:
   Rent: { amount: 1200, every: month on 1 }
 
 ──── stdout ────
-cashflows.yaml · today is Dec 13 2026
+money-forecaster.yaml · today is Dec 13 2026
 
 
   FREE TODAY            700
@@ -47,5 +47,5 @@ BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
 
 MORE DETAIL
 
-  Chart               .cashflows/cashflows/chart.html
-  Every transaction   .cashflows/cashflows/ledger.csv
+  Chart               .money-forecaster/money-forecaster/chart.html
+  Every transaction   .money-forecaster/money-forecaster/ledger.csv

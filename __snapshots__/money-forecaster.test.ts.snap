@@ -26,11 +26,11 @@ exports[`output formats json and yaml shapes 1`] = `
   },
   "checking": 1000,
   "emergency_costs": [],
-  "file": "cashflows.yaml",
+  "file": "money-forecaster.yaml",
   "files": {
-    "chart": ".cashflows/cashflows/chart.html",
-    "ledger": ".cashflows/cashflows/ledger.csv",
-    "suggestions": ".cashflows/cashflows/suggestions.csv",
+    "chart": ".money-forecaster/money-forecaster/chart.html",
+    "ledger": ".money-forecaster/money-forecaster/ledger.csv",
+    "suggestions": ".money-forecaster/money-forecaster/suggestions.csv",
   },
   "finish_dates": [],
   "free_over_time": [

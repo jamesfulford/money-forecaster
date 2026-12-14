@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * cashflows: offline cash flow projection from a YAML file. No dependencies.
+ * money-forecaster: offline money forecast from a YAML file. No dependencies.
  *
  * Sections: dates | YAML subset parser | file format | schedules | simulation |
  * reports | rendering | editing | command line
@@ -1404,10 +1404,10 @@ function chart(daily: { date: string; total: number; free: number | null }[], se
   const dates = [0, 1, 2, 3, 4].map((i) => Math.round(((daily.length - 1) * i) / 4));
   const data = JSON.stringify(daily.map((d) => [d.date, d.total, d.free])).replace(/</g, "\\u003c");
   return `<!doctype html>
-<meta charset="utf-8"><title>Cash flow projection</title>
+<meta charset="utf-8"><title>Money forecast</title>
 <style>body{font:14px system-ui,sans-serif;margin:24px;max-width:1000px}svg{width:100%;height:auto}text{font-size:12px;fill:#666}
 path{fill:none;stroke-width:2}#tip{min-height:1.5em;font-weight:600}</style>
-<h2>Cash flow projection</h2>
+<h2>Money forecast</h2>
 <p>Lowest point of each day.</p>
 <p><span style="color:#466ce0">■ Total balance</span> &nbsp; ${showFree ? '<span style="color:#2d8652">■ Free + set aside</span> &nbsp; ' : ""}<span style="color:#b8912f">┄ Set aside</span></p>
 <div id="tip">Hover over the chart</div>
@@ -1544,9 +1544,9 @@ function edit(source: string, action: "move" | "skip", today: Day, name: string,
 
 // ──────────────────────────── command line ────────────────────────────
 
-const HELP = `cashflows: how much of your checking balance is free to spend? Offline, from a YAML file.
+const HELP = `money-forecaster: how much of your checking balance is free to spend? Offline, from a YAML file.
 
-Usage: cashflows <command> [options]
+Usage: money-forecaster <command> [options]
 
 Commands:
   project                        Free money now and later, biggest items, finish dates,
@@ -1556,7 +1556,7 @@ Commands:
   skip <name> <date>             Drop one occurrence (edits the file)
 
 Options:
-  -f, --file <path>   State file (default: cashflows.yaml). Copy it to try a what-if.
+  -f, --file <path>   State file (default: money-forecaster.yaml). Copy it to try a what-if.
   --format <fmt>      text (default), yaml or json
   --verbose           Show every step, item and suggestion instead of the first few
   --years <n>         project, explain: look n years ahead (default 1)
@@ -1616,7 +1616,7 @@ its own name. Carry any skip, change or move dated on or after the switch to the
   Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
   Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }
 
-project writes chart.html, ledger.csv and suggestions.csv to .cashflows/<file name>/
+project writes chart.html, ledger.csv and suggestions.csv to .money-forecaster/<file name>/
 beside the file, so each copy keeps its own.
 `;
 
@@ -1625,7 +1625,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
   let stderr = "";
   let format = "text";
   const done = (code: number) => ({ code, stdout, stderr });
-  let file = "cashflows.yaml";
+  let file = "money-forecaster.yaml";
   try {
     const args: string[] = [];
     let today: Day | undefined;
@@ -1684,7 +1684,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
 
     if (command === "project") {
       const { result, artifacts } = project(loadModel(source), options);
-      const dir = join(dirname(path), ".cashflows", basename(path).replace(/\.ya?ml$/i, ""));
+      const dir = join(dirname(path), ".money-forecaster", basename(path).replace(/\.ya?ml$/i, ""));
       mkdirSync(dir, { recursive: true });
       const files: Record<string, string> = {};
       for (const [name, content] of Object.entries(artifacts)) {

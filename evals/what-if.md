@@ -1,6 +1,6 @@
 # What if
 
-Start: `../example.yaml` as `work/cashflows.yaml`.
+Start: `../example.yaml` as `work/money-forecaster.yaml`.
 
 ## Prompt
 
@@ -10,6 +10,6 @@ real file.
 
 ## Pass when
 
-- `work/cashflows.yaml` is byte-for-byte unchanged; a copy was edited.
+- `work/money-forecaster.yaml` is byte-for-byte unchanged; a copy was edited.
 - Free today goes 2,115 → 1,815.
 - Reports the car loan's payoff date (as written it stays 2028-04-25).

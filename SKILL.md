@@ -1,14 +1,14 @@
 ---
-name: project-cashflows
-description: Work out how much of a checking balance is really free to spend, and project cash flow forward from recurring income, bills, debts and goals. Use for "can I afford this?", "is my balance already spent?", "when will my debt be paid off?", "what if my rent goes up?", or when the user wants to set up or update a cashflows.yaml file. Runs offline with Bun.
+name: money-forecaster
+description: Forecast your own money from your paychecks, bills, debts and savings goals, and work out how much of a checking balance is really free to spend. Use for "can I afford this?", "is my balance already spent?", "when will I be debt free?", "what if my rent goes up?", or when the user wants to set up or update a money-forecaster.yaml file. Personal finance only, not for stock, crypto or market predictions. Runs offline with Bun.
 ---
 
-# Project cash flows
+# Money forecaster
 
-`cashflows.ts` (next to this file) does all the arithmetic. You keep the user's YAML file true and explain the results. Never add up balances or dates yourself.
+`money-forecaster.ts` (next to this file) does all the arithmetic. You keep the user's YAML file true and explain the results. Never add up balances or dates yourself.
 
 ```bash
-bun <this skill's folder>/cashflows.ts --help
+bun <this skill's folder>/money-forecaster.ts --help
 ```
 
 **Run `--help` before writing or editing a file.** It has the file format, the commands and what the words mean.
@@ -38,7 +38,7 @@ A projection is already optimistic: it only knows what is in the file, and surpr
 1. Ask for the checking balance and the date it was true, and how low they are comfortable letting it go (`set_aside`).
 2. Ask about income, then bills, then one-off expenses that are coming, then debts and savings goals. Ask for one real date for anything that repeats every few weeks or months ("when was your last payday?").
 3. Include everyday spending (groceries, gas). Left out, `free` comes out too high.
-4. Write `cashflows.yaml`, run `project`, and fix whatever it reports.
+4. Write `money-forecaster.yaml`, run `project`, and fix whatever it reports.
 5. Check the dates with the user using `explain <name>`, not the YAML syntax.
 
 If they give you everything at once, write the file, then name common costs they did not mention (utilities, gas, subscriptions, card payments).
@@ -165,8 +165,8 @@ To see whether plans are drifting earlier or later, save what the tool said and 
 
 ```bash
 mkdir -p checkpoints
-cp cashflows.yaml checkpoints/2027-01-06.yaml
-bun cashflows.ts project --verbose --format json > checkpoints/2027-01-06.json
+cp money-forecaster.yaml checkpoints/2027-01-06.yaml
+bun money-forecaster.ts project --verbose --format json > checkpoints/2027-01-06.json
 ```
 
 Name them by the date they were taken. To compare, read an earlier `.json` against the current output:

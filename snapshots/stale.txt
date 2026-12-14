@@ -1,6 +1,6 @@
-$ cashflows project    (today: 2027-01-06, exit 1)
+$ money-forecaster project    (today: 2027-01-06, exit 1)
 
-──── cashflows.yaml ────
+──── money-forecaster.yaml ────
 checking: 5000 as of 2026-12-13
 set_aside: 1000
 income:
@@ -23,9 +23,9 @@ priorities:
     every: month on 2
 
 ──── stderr ────
-error: cashflows.yaml:1: stale: checking is as of 2026-12-13. Expected since then: Card -100 (2026-12-20), Pay +2,000 (2027-01-01), Trip -100 (2027-01-02), Rent -1,000 (2027-01-05)
+error: money-forecaster.yaml:1: stale: checking is as of 2026-12-13. Expected since then: Card -100 (2026-12-20), Pay +2,000 (2027-01-01), Trip -100 (2027-01-02), Rent -1,000 (2027-01-05)
   fix: Expected balance is 5,800. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.
-error: cashflows.yaml:11: stale: Card is as of 2026-12-13. Expected since then: Card -100 (2026-12-20)
+error: money-forecaster.yaml:11: stale: Card is as of 2026-12-13. Expected since then: Card -100 (2026-12-20)
   fix: Expected balance is 2,915.43. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.
-error: cashflows.yaml:16: stale: Trip is as of 2026-12-13. Expected since then: Trip -100 (2027-01-02)
+error: money-forecaster.yaml:16: stale: Trip is as of 2026-12-13. Expected since then: Trip -100 (2027-01-02)
   fix: Expected balance is 100. Confirm the real balance, then write it "as of 2027-01-06". If something has not happened yet, `move` it to today or later.

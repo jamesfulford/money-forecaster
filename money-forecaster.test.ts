@@ -1,17 +1,17 @@
 /**
- * Run: bun test ./skills/project-cashflows
- * Accept new text snapshots after reading the diff: UPDATE_SNAPSHOTS=1 bun test ./skills/project-cashflows
+ * Run: bun test .
+ * Accept new text snapshots after reading the diff: UPDATE_SNAPSHOTS=1 bun test .
  *
- * Tests say what a user wants; `Cashflows` (the protocol) knows how to do it by
+ * Tests say what a user wants; `Forecaster` (the protocol) knows how to do it by
  * running the real command line against real files. Nothing is mocked.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseYaml, type Node } from "./cashflows.ts";
+import { parseYaml, type Node } from "./money-forecaster.ts";
 
-const CLI = join(import.meta.dir, "cashflows.ts");
+const CLI = join(import.meta.dir, "money-forecaster.ts");
 const SNAPSHOTS = join(import.meta.dir, "snapshots");
 const TODAY = "2026-12-13"; // a Sunday
 
@@ -20,14 +20,14 @@ const TODAY = "2026-12-13"; // a Sunday
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-class Cashflows {
-  dir = mkdtempSync(join(tmpdir(), "cashflows-"));
+class Forecaster {
+  dir = mkdtempSync(join(tmpdir(), "money-forecaster-"));
   today = TODAY;
   constructor(file?: string) {
     dirs.push(this.dir);
     if (file !== undefined) this.givenFile(file);
   }
-  givenFile(content: string, name = "cashflows.yaml") {
+  givenFile(content: string, name = "money-forecaster.yaml") {
     writeFileSync(join(this.dir, name), content);
     return this;
   }
@@ -35,7 +35,7 @@ class Cashflows {
     this.today = today;
     return this;
   }
-  file(name = "cashflows.yaml") {
+  file(name = "money-forecaster.yaml") {
     return readFileSync(join(this.dir, name), "utf8");
   }
   run(...args: string[]) {
@@ -44,7 +44,7 @@ class Cashflows {
   }
   private json(...args: string[]) {
     const r = this.run(...args, "--format", "json");
-    if (r.code !== 0) throw new Error(`cashflows ${args.join(" ")} failed:\n${r.stderr}`);
+    if (r.code !== 0) throw new Error(`money-forecaster ${args.join(" ")} failed:\n${r.stderr}`);
     return JSON.parse(r.stdout);
   }
   project(...args: string[]) {
@@ -72,7 +72,7 @@ class Cashflows {
   }
 }
 
-const cashflows = (file: string) => new Cashflows(file);
+const forecaster = (file: string) => new Forecaster(file);
 const lines = (...l: string[]) => l.join("\n") + "\n";
 
 /** A small household: $1,000 in checking, pay every other Friday, rent on the 1st. */
@@ -90,19 +90,19 @@ const BASIC = lines(
 describe("free money", () => {
   test("is the lowest upcoming balance, less the set aside", () => {
     // 1000, +1000 on Dec 18, -1200 on Jan 1 (payday too, but money leaves first)
-    const r = cashflows(BASIC).project();
+    const r = forecaster(BASIC).project();
     expect(r.free_today).toBe(700);
     expect(r.limited_by).toEqual({ date: "2027-01-01", by: "Rent" });
   });
 
   test("a far-off large expense holds money back today", () => {
-    const r = cashflows(BASIC + "  Tuition:\n    on: { 2027-03-15: 6000 }\n").project();
+    const r = forecaster(BASIC + "  Tuition:\n    on: { 2027-03-15: 6000 }\n").project();
     expect(r.limited_by).toMatchObject({ by: "Rent", date: "2027-04-01", biggest_cost_before: { name: "Tuition" } });
     expect(r.free_today).toBeLessThan(700);
   });
 
   test("grows in steps, with the wait between them", () => {
-    const [first, second] = cashflows(BASIC).project().free_over_time;
+    const [first, second] = forecaster(BASIC).project().free_over_time;
     expect(first).toMatchObject({ from: TODAY, free: 700, gained: null });
     expect(second.from).toBe("2027-01-01");
     expect(second.wait_days).toBeGreaterThan(0);
@@ -110,14 +110,14 @@ describe("free money", () => {
   });
 
   test("warns when the balance will run out", () => {
-    const app = cashflows(lines("checking: 500 as of 2026-12-13", "set_aside: 100", "expenses:", "  Rent: { amount: 300, every: month on 1 }"));
+    const app = forecaster(lines("checking: 500 as of 2026-12-13", "set_aside: 100", "expenses:", "  Rent: { amount: 300, every: month on 1 }"));
     const r = app.project();
     expect(r.shortfall).toMatchObject({ below_set_aside_on: "2027-02-01", below_zero_on: "2027-02-01", spending_exceeds_income: true });
     expect(app.run("project").stderr).toContain("warning: your balance is projected to go BELOW ZERO on 2027-02-01");
   });
 
   test("reports nothing as free when spending exceeds income, only how long money lasts", () => {
-    const app = cashflows(
+    const app = forecaster(
       lines("checking: 5000 as of 2026-12-13", "set_aside: 1000", "income:", "  Gig: { amount: 100, every: month on 1 }", "expenses:", "  Rent: { amount: 500, every: month on 3 }", "priorities:", "  - goal: Trip", "    target: 900", "    saved: 0 as of 2026-12-13"),
     );
     const r = app.project();
@@ -133,14 +133,14 @@ describe("free money", () => {
   });
 
   test("still warns of running out years past what is shown", () => {
-    const app = cashflows(lines("checking: 50000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1000, every: month on 1 }"));
+    const app = forecaster(lines("checking: 50000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1000, every: month on 1 }"));
     const r = app.project();
     expect(r.free_today).toBeNull();
     expect(r.shortfall.below_zero_on).toBe("2031-03-01");
   });
 
   test("looking further only changes how much is shown, not free today", () => {
-    const app = cashflows(BASIC);
+    const app = forecaster(BASIC);
     const far = app.project("--years", "5");
     expect(far.free_today).toBe(app.project().free_today);
     expect(far.yearly).toHaveLength(5);
@@ -153,7 +153,7 @@ const withRule = (every: string, extra = "") =>
   lines("checking: 100000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Bill:", "    amount: 1", `    every: ${every}`) + extra;
 
 describe("schedules", () => {
-  const first = (every: string, n: number, extra = "") => cashflows(withRule(every, extra)).datesOf("Bill").slice(0, n);
+  const first = (every: string, n: number, extra = "") => forecaster(withRule(every, extra)).datesOf("Bill").slice(0, n);
 
   test.each([
     ["week on fri", ["2026-12-18", "2026-12-25", "2027-01-01"]],
@@ -173,28 +173,28 @@ describe("schedules", () => {
   });
 
   test("yearly on Feb 29 falls on the 28th in ordinary years", () => {
-    expect(cashflows(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2027-02-28");
-    expect(cashflows(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2028-02-29");
+    expect(forecaster(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2027-02-28");
+    expect(forecaster(withRule("year on 02-29")).datesOf("Bill", "--years", "3")).toContain("2028-02-29");
   });
 
   test("every 2 years keeps its anchor", () => {
-    expect(cashflows(withRule("2 years from 2025-04-15")).datesOf("Bill", "--years", "3")).toEqual(["2027-04-15", "2029-04-15"]);
+    expect(forecaster(withRule("2 years from 2025-04-15")).datesOf("Bill", "--years", "3")).toEqual(["2027-04-15", "2029-04-15"]);
   });
 
   test("until and times end a schedule", () => {
-    expect(cashflows(withRule("month on 1", "    until: 2027-02-01\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
-    expect(cashflows(withRule("month on 1 from 2026-11-01", "    times: 4\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
+    expect(forecaster(withRule("month on 1", "    until: 2027-02-01\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
+    expect(forecaster(withRule("month on 1 from 2026-11-01", "    times: 4\n")).datesOf("Bill")).toEqual(["2027-01-01", "2027-02-01"]);
   });
 
   test("the same dates come out whatever day you ask", () => {
     const file = (asOf: string) => withRule("2 weeks from 2026-01-02").replace("2026-12-13", asOf);
-    const early = cashflows(file("2026-12-13")).datesOf("Bill");
-    const later = cashflows(file("2027-01-20")).onDay("2027-01-20").datesOf("Bill");
+    const early = forecaster(file("2026-12-13")).datesOf("Bill");
+    const later = forecaster(file("2027-01-20")).onDay("2027-01-20").datesOf("Bill");
     expect(early.filter((d) => d >= "2027-01-20").slice(0, 5)).toEqual(later.slice(0, 5));
   });
 
   test("skip removes one, change re-prices one, move reschedules one", () => {
-    const app = cashflows(withRule("month on 1", "    skip: [2027-01-01]\n    change: { 2027-02-01: 5 }\n    move: { 2027-02-01: 2027-02-09 }\n"));
+    const app = forecaster(withRule("month on 1", "    skip: [2027-01-01]\n    change: { 2027-02-01: 5 }\n    move: { 2027-02-01: 2027-02-09 }\n"));
     expect(app.explain("Bill").upcoming.slice(0, 2)).toEqual([
       { date: "2027-02-09", amount: -5 },
       { date: "2027-03-01", amount: -1 },
@@ -202,7 +202,7 @@ describe("schedules", () => {
   });
 
   test("an overdue item moved forward still happens", () => {
-    const app = cashflows(withRule("month on 1", "    move: { 2026-12-01: 2026-12-20 }\n"));
+    const app = forecaster(withRule("month on 1", "    move: { 2026-12-01: 2026-12-20 }\n"));
     expect(app.datesOf("Bill")[0]).toBe("2026-12-20");
   });
 });
@@ -234,14 +234,14 @@ const PRIORITIES = lines(
 
 describe("priorities", () => {
   test("sends free money down the list, filling each before the next", () => {
-    const r = cashflows(PRIORITIES).project("--verbose");
+    const r = forecaster(PRIORITIES).project("--verbose");
     const order = r.suggestions.map((t: { to: string }) => t.to).filter((to: string, i: number, all: string[]) => all[i - 1] !== to);
     expect(order).toEqual(["Starter", "Card", "Trip"]);
     expect(r.suggestions[0]).toEqual({ date: TODAY, amount: 500, to: "Starter", completes: "fills it" });
   });
 
   test("after acting on today's suggestions, nothing more is free and nothing dips", () => {
-    const app = cashflows(PRIORITIES);
+    const app = forecaster(PRIORITIES);
     const [first] = app.project().suggestions;
     const free = app.project().free_today;
     expect(free).toBeGreaterThan(first.amount); // the rest of today's money goes to the next item
@@ -261,7 +261,7 @@ describe("priorities", () => {
   });
 
   test("today's income is not suggested until it has had a chance to land", () => {
-    const app = cashflows(
+    const app = forecaster(
       lines("checking: 1000 as of 2026-12-13", "set_aside: 100", "income:", "  Pay: { amount: 2000, on: 2026-12-13 }", "priorities:", "  - invest: Savings", "    saved: 0 as of 2026-12-13"),
     );
     const r = app.project();
@@ -304,14 +304,14 @@ describe("priorities", () => {
     ["a big bill", household(3000, 200, "2026-12-25", 4000)],
     ["no cushion", household(2000, 0, "2026-12-15", 1)],
   ])("following every suggestion never dips into the set aside: %s", (_, file) => {
-    const app = cashflows(file);
+    const app = forecaster(file);
     const r = app.project("--verbose");
     expect(r.shortfall.below_set_aside_on).toBeNull();
     expect(r.suggestions.length).toBeGreaterThan(5);
 
     // Replay what the user would live through: scheduled items plus every suggestion.
     type Event = { date: string; name: string; amount: number; rank: number };
-    const rows = readFileSync(join(app.dir, ".cashflows/cashflows/ledger.csv"), "utf8").trim().split("\n").slice(1);
+    const rows = readFileSync(join(app.dir, ".money-forecaster/money-forecaster/ledger.csv"), "utf8").trim().split("\n").slice(1);
     const events: Event[] = [
       ...rows.map((row) => {
         const [date, name, amount] = row.split(",");
@@ -337,33 +337,33 @@ describe("priorities", () => {
   });
 
   test("says which payments a finishing suggestion removes", () => {
-    const app = cashflows(PRIORITIES);
+    const app = forecaster(PRIORITIES);
     const card = app.project().suggestions.find((t: { to: string }) => t.to === "Card");
     expect(card).toMatchObject({ completes: "pays it off", removes_payments: { amount: 100, from: "2026-12-20" } });
     expect(app.run("project").stdout).toContain("(pays it off; removes the 100 payments from Dec 20 2026)");
   });
 
   test("says how far away dates are, the way people talk", () => {
-    const app = cashflows(lines("checking: 100000 as of 2026-12-13", "expenses:", "  Bill:", "    on: { 2026-12-14: 1, 2027-01-01: 1, 2027-01-28: 1, 2027-02-12: 1, 2028-03-20: 1 }"));
+    const app = forecaster(lines("checking: 100000 as of 2026-12-13", "expenses:", "  Bill:", "    on: { 2026-12-14: 1, 2027-01-01: 1, 2027-01-28: 1, 2027-02-12: 1, 2028-03-20: 1 }"));
     const out = app.run("explain", "Bill", "--years", "3").stdout;
     for (const away of ["in 1 day", "in 19 days", "in 1 month 15 days", "in 61 days", "in 1 year 3 months"]) expect(out).toContain(away);
   });
 
   test("names the debt-free day, when the last debt is gone", () => {
-    const app = cashflows(PRIORITIES);
+    const app = forecaster(PRIORITIES);
     expect(app.project().debt_free).toEqual({ following_priorities: TODAY, as_written: "2030-12-20" });
     expect(app.run("project").stdout).toContain("★ DEBT-FREE DAY: Dec 13 2026 (today)");
-    expect(cashflows(BASIC).project().debt_free).toBeUndefined();
+    expect(forecaster(BASIC).project().debt_free).toBeUndefined();
   });
 
   test("a mortgage does not hold back debt-free day", () => {
     const home = "  - debt: Home\n    mortgage: true\n    balance: 90000 as of 2026-12-13\n    apr: 6%\n    pay: 100\n    every: month on 1\n";
-    expect(cashflows(PRIORITIES + home).project().debt_free).toMatchObject({ following_priorities: TODAY, not_counting: ["Home"] });
-    expect(cashflows(PRIORITIES + home).run("project").stdout).toContain("DEBT-FREE DAY (not counting Home): Dec 13 2026");
+    expect(forecaster(PRIORITIES + home).project().debt_free).toMatchObject({ following_priorities: TODAY, not_counting: ["Home"] });
+    expect(forecaster(PRIORITIES + home).run("project").stdout).toContain("DEBT-FREE DAY (not counting Home): Dec 13 2026");
   });
 
   test("a lasting change ends one rule and starts another without complaint", () => {
-    const app = cashflows(
+    const app = forecaster(
       lines("checking: 9000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1500, every: month on 1, until: 2026-12-31, in_emergency_fund: true }", "  Rent from 2027: { amount: 1800, every: month on 1 from 2027-01-01, in_emergency_fund: true }"),
     );
     const r = app.project("--verbose");
@@ -373,14 +373,14 @@ describe("priorities", () => {
   });
 
   test("a stale file lists everything that was due", () => {
-    const app = cashflows(lines("checking: 9000 as of 2026-10-13", "expenses:", "  Food: { amount: 10, every: week on sat }"));
+    const app = forecaster(lines("checking: 9000 as of 2026-10-13", "expenses:", "  Food: { amount: 10, every: week on sat }"));
     expect(app.problems()[0].match(/Food -10/g)).toHaveLength(9);
   });
 
   test("where a purchase sits in the priorities decides its date and what it delays", () => {
     const car = "  - goal: Car\n    target: 5000\n    saved: 0 as of 2026-12-13\n";
     const finish = (file: string) =>
-      Object.fromEntries(cashflows(file).project().finish_dates.map((f: { name: string; following_priorities: string }) => [f.name, f.following_priorities]));
+      Object.fromEntries(forecaster(file).project().finish_dates.map((f: { name: string; following_priorities: string }) => [f.name, f.following_priorities]));
     const first = finish(PRIORITIES.replace("  - fund: Starter", car + "  - fund: Starter"));
     const last = finish(PRIORITIES + car);
     expect(first.Car < last.Car).toBe(true);
@@ -388,36 +388,36 @@ describe("priorities", () => {
   });
 
   test("shows finishing sooner when priorities are followed", () => {
-    const card = cashflows(PRIORITIES).project().finish_dates.find((f: { name: string }) => f.name === "Card");
+    const card = forecaster(PRIORITIES).project().finish_dates.find((f: { name: string }) => f.name === "Card");
     expect(card.following_priorities < card.as_written).toBe(true);
   });
 
   test("compares what putting today's free money on each item does", () => {
-    const options = cashflows(PRIORITIES).project().options_for_free_money;
+    const options = forecaster(PRIORITIES).project().options_for_free_money;
     const card = options.find((o: { toward: string }) => o.toward === "Card");
     expect(card.months_sooner).toBeGreaterThan(0);
     expect(card.interest_saved).toBeGreaterThan(0);
   });
 
   test("a debt's payments stop when it is paid off, with the last one trimmed", () => {
-    const app = cashflows(
+    const app = forecaster(
       lines("checking: 5000 as of 2026-12-13", "set_aside: 0", "priorities:", "  - debt: Loan", "    balance: 250 as of 2026-12-13", "    apr: 0%", "    pay: 100", "    every: month on 1"),
     );
     expect(app.explain("Loan").upcoming.map((u: { amount: number }) => u.amount)).toEqual([-100, -100, -50]);
   });
 
   test("emergency costs count only items marked for the fund, and size a months-based fund", () => {
-    const r = cashflows(PRIORITIES.replace("target: 1000\n", "months: 3\n")).project();
+    const r = forecaster(PRIORITIES.replace("target: 1000\n", "months: 3\n")).project();
     expect(r.emergency_costs.map((c: { cost: number }) => c.cost)).toEqual([1000, 3000, 6000, 12000]);
     expect(r.finish_dates[0]).toMatchObject({ name: "Starter", target: 3000 });
   });
 
   test("biggest items are ranked by their 12 month total; --verbose lists all", () => {
     const many = BASIC + ["a", "b", "c", "d", "e", "f"].map((n, i) => `  ${n}: { amount: ${i + 1}, every: month on 3 }\n`).join("");
-    const short = cashflows(many).project().biggest_next_12_months;
+    const short = forecaster(many).project().biggest_next_12_months;
     expect(short.money_out.map((m: { name: string }) => m.name)).toEqual(["Rent", "f", "e", "d", "c"]);
     expect(short.money_out_hidden).toBe(2);
-    expect(cashflows(many).project("--verbose").biggest_next_12_months.money_out).toHaveLength(7);
+    expect(forecaster(many).project("--verbose").biggest_next_12_months.money_out).toHaveLength(7);
   });
 });
 
@@ -425,7 +425,7 @@ describe("priorities", () => {
 
 describe("stale balances", () => {
   test("stops when something was due, and says what balance to expect", () => {
-    const app = cashflows(BASIC).onDay("2026-12-20");
+    const app = forecaster(BASIC).onDay("2026-12-20");
     const r = app.run("project");
     expect(r.code).toBe(1);
     expect(r.stdout).toBe("");
@@ -434,23 +434,23 @@ describe("stale balances", () => {
   });
 
   test("only warns when nothing was due", () => {
-    const r = cashflows(BASIC).onDay("2026-12-15").run("project");
+    const r = forecaster(BASIC).onDay("2026-12-15").run("project");
     expect(r.code).toBe(0);
     expect(r.stderr).toContain("2 days old");
   });
 
   test("each debt balance carries its own date", () => {
-    const app = cashflows(PRIORITIES.replace("checking: 5000 as of 2026-12-13", "checking: 5000 as of 2026-12-22")).onDay("2026-12-22");
+    const app = forecaster(PRIORITIES.replace("checking: 5000 as of 2026-12-13", "checking: 5000 as of 2026-12-22")).onDay("2026-12-22");
     expect(app.problems().join()).toContain("stale: Card is as of 2026-12-13");
   });
 
   test("an item on the balance date is counted as still to come, with a warning", () => {
-    const r = cashflows(BASIC.replace("2 weeks from 2026-12-18", "2 weeks from 2026-12-13")).run("project");
+    const r = forecaster(BASIC.replace("2 weeks from 2026-12-18", "2 weeks from 2026-12-13")).run("project");
     expect(r.stderr).toContain("Pay is scheduled on 2026-12-13");
   });
 
   test("a balance from the future is an error", () => {
-    expect(cashflows(BASIC).onDay("2026-12-01").problems()[0]).toContain("after today");
+    expect(forecaster(BASIC).onDay("2026-12-01").problems()[0]).toContain("after today");
   });
 });
 
@@ -475,7 +475,7 @@ const COMMENTED = lines(
 
 describe("move and skip", () => {
   test("move adds only the line it needs and keeps comments", () => {
-    const app = cashflows(COMMENTED);
+    const app = forecaster(COMMENTED);
     const r = app.move("Rent", "2027-01-01", "2027-01-08");
     expect(r.code).toBe(0);
     expect(app.file()).toBe(COMMENTED.replace("    every: month on 1\n", "    every: month on 1\n    move: { 2027-01-01: 2027-01-08 }\n"));
@@ -483,7 +483,7 @@ describe("move and skip", () => {
   });
 
   test("moving it again updates the entry; moving it back removes it", () => {
-    const app = cashflows(COMMENTED);
+    const app = forecaster(COMMENTED);
     app.move("rent", "2027-01-01", "2027-01-08");
     app.move("Rent", "2027-01-08", "2027-01-12");
     expect(app.file()).toContain("move: { 2027-01-01: 2027-01-12 }");
@@ -492,7 +492,7 @@ describe("move and skip", () => {
   });
 
   test("works on one-line rules and block lists", () => {
-    const app = cashflows(COMMENTED);
+    const app = forecaster(COMMENTED);
     app.skip("Gym", "2027-01-05");
     app.skip("Car wash", "2026-12-26");
     expect(app.file()).toContain("Gym: { amount: 45, every: month on 5, skip: [2027-01-05] }  # cancel?");
@@ -500,7 +500,7 @@ describe("move and skip", () => {
   });
 
   test("skipping a moved item replaces the move", () => {
-    const app = cashflows(COMMENTED);
+    const app = forecaster(COMMENTED);
     app.move("Rent", "2027-01-01", "2027-01-08");
     app.skip("Rent", "2027-01-08");
     expect(app.file()).not.toContain("move:");
@@ -508,7 +508,7 @@ describe("move and skip", () => {
   });
 
   test("fails, and leaves the file alone, when nothing is on that date", () => {
-    const app = cashflows(COMMENTED);
+    const app = forecaster(COMMENTED);
     const r = app.move("Rent", "2027-01-02", "2027-01-08");
     expect(r.code).toBe(1);
     expect(r.stderr).toContain("Rent has nothing on 2027-01-02");
@@ -517,13 +517,13 @@ describe("move and skip", () => {
   });
 
   test("can reschedule an overdue item in a stale file", () => {
-    const app = cashflows(BASIC).onDay("2026-12-20");
+    const app = forecaster(BASIC).onDay("2026-12-20");
     expect(app.move("Pay", "2026-12-18", "2026-12-21").code).toBe(0);
     expect(app.project().free_today).toBe(700);
   });
 
   test("suggests a name", () => {
-    expect(cashflows(COMMENTED).skip("Rnet", "2027-01-01").stderr).toContain('Did you mean "Rent"?');
+    expect(forecaster(COMMENTED).skip("Rnet", "2027-01-01").stderr).toContain('Did you mean "Rent"?');
   });
 });
 
@@ -554,26 +554,26 @@ describe("crazy edits are reported by line", () => {
     ["anchor syntax", edit(3, "    amount: &a 10"), 'line 4: "&" at the start of a value is not supported'],
     ["name used twice across sections", lines(...OK, "income:", "  rent: { amount: 5, every: month on 1 }"), "line"],
   ])("%s", (_, file, expected) => {
-    expect(cashflows(file).problems().join(" | ")).toContain(expected);
+    expect(forecaster(file).problems().join(" | ")).toContain(expected);
   });
 
   test("reports every schema problem at once", () => {
     const file = lines(...OK, "priorities:", "  - debt: Loan", "    balance: 10 as of 2026-12-13");
-    expect(cashflows(file.replace("amount: 10", "amount: ten")).problems().length).toBeGreaterThan(1);
+    expect(forecaster(file.replace("amount: 10", "amount: ten")).problems().length).toBeGreaterThan(1);
   });
 
   test("text errors name the file and line and say how to fix it", () => {
-    const r = cashflows(edit(3, "    amout: 10")).run("project");
-    expect(r.stderr).toContain("error: cashflows.yaml:4:");
+    const r = forecaster(edit(3, "    amout: 10")).run("project");
+    expect(r.stderr).toContain("error: money-forecaster.yaml:4:");
     expect(r.stderr).toContain('fix: Did you mean "amount"?');
   });
 
   test("a missing file says so", () => {
-    expect(new Cashflows().problems()[0]).toContain("there is no file");
+    expect(new Forecaster().problems()[0]).toContain("there is no file");
   });
 
   test("usage mistakes exit 2", () => {
-    const app = cashflows(BASIC);
+    const app = forecaster(BASIC);
     for (const args of [["projct"], ["project", "--yaers", "2"], ["move", "Rent"], ["project", "--afford", "5"]]) expect(app.run(...args).code).toBe(2);
   });
 });
@@ -581,11 +581,11 @@ describe("crazy edits are reported by line", () => {
 describe("warnings", () => {
   test("flags a debt payment also listed as an expense", () => {
     const file = PRIORITIES.replace("expenses:\n", "expenses:\n  Card payment: { amount: 100, every: month on 20 }\n");
-    expect(cashflows(file).run("project").stderr).toContain("Card payment and Card have the same amount and schedule");
+    expect(forecaster(file).run("project").stderr).toContain("Card payment and Card have the same amount and schedule");
   });
 
   test("appear on stderr and in the structured result", () => {
-    const app = cashflows(BASIC.replace("set_aside: 100\n", ""));
+    const app = forecaster(BASIC.replace("set_aside: 100\n", ""));
     expect(app.run("project").stderr).toContain("warning: no set_aside");
     expect(app.project().warnings.join()).toContain("no set_aside");
   });
@@ -605,19 +605,19 @@ test("the parser agrees with a standard YAML parser", () => {
 
 describe("output formats", () => {
   test("yaml carries the same data as json", () => {
-    const app = cashflows(PRIORITIES);
+    const app = forecaster(PRIORITIES);
     const yaml = Bun.YAML.parse(app.run("project", "--format", "yaml").stdout);
     expect(yaml).toEqual(app.project());
   });
 
   test("json and yaml shapes", () => {
-    const app = cashflows(BASIC);
+    const app = forecaster(BASIC);
     expect(app.project()).toMatchSnapshot();
     expect(app.run("explain", "--format", "yaml").stdout).toMatchSnapshot();
   });
 
   test("writes a chart and CSV files", () => {
-    const app = cashflows(BASIC);
+    const app = forecaster(BASIC);
     const { files } = app.project();
     for (const f of Object.values(files) as string[]) expect(existsSync(join(app.dir, f))).toBe(true);
     expect(app.file(files.chart)).toContain("<svg");
@@ -648,11 +648,11 @@ const REVIEW: [name: string, file: string, args?: string[], today?: string][] = 
 
 describe("what a user reads", () => {
   test.each(REVIEW)("%s", (name, file, args = ["project"], today = TODAY) => {
-    const app = new Cashflows(file || undefined).onDay(today);
+    const app = new Forecaster(file || undefined).onDay(today);
     const r = app.run(...args);
     const shown = lines(
-      `$ cashflows ${args.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}    (today: ${today}, exit ${r.code})`,
-      ...(file ? ["", "──── cashflows.yaml ────", file.trimEnd()] : []),
+      `$ money-forecaster ${args.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}    (today: ${today}, exit ${r.code})`,
+      ...(file ? ["", "──── money-forecaster.yaml ────", file.trimEnd()] : []),
       ...(r.stderr ? ["", "──── stderr ────", r.stderr.trimEnd()] : []),
       ...(r.stdout ? ["", "──── stdout ────", r.stdout.trimEnd()] : []),
     );
