@@ -998,7 +998,18 @@ function project(model: Model, o: Options) {
       following_priorities: !downward && b !== undefined && b <= viewEnd ? iso(b) : null,
     };
   });
-  const transfers = plan.transfers.map((t) => ({ date: iso(t.date), amount: t.amount, to: t.item.name }));
+  // A transfer that finishes an item also cancels the payments that would have followed.
+  const transfers = plan.transfers.map((t, i) => {
+    const row = { date: iso(t.date), amount: t.amount, to: t.item.name };
+    const last = !plan.transfers.slice(i + 1).some((u) => u.item === t.item);
+    if (!last || plan.sim.need(t.item, t.date) >= 0.01) return row;
+    const removed = written.flows.filter((f) => f.item === t.item && f.date > t.date);
+    return {
+      ...row,
+      completes: t.item.kind === "debt" ? "pays it off" : "fills it",
+      removes_payments: removed.length ? { amount: -removed[0].amount, from: iso(removed[0].date), count: removed.length } : undefined,
+    };
+  });
 
   const essentials = model.items.filter((i) => i.essential).map((i) => i.name);
   const yearly = o.years < 2 ? [] : Array.from({ length: o.years }, (_, k) => {
@@ -1276,7 +1287,14 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
 
   out.push(
     ...section("TRANSFERS IF YOU FOLLOW YOUR PRIORITIES", [
-      ...table(r.transfers.map((t) => [niceISO(t.date), money(t.amount), `→ ${t.to}`]), [1]),
+      ...table(
+        r.transfers.map((t) => {
+          const gone = "removes_payments" in t ? t.removes_payments : undefined;
+          const removes = gone ? `; removes the ${money(gone.amount)} payment${gone.count > 1 ? "s from" : " on"} ${niceISO(gone.from)}` : "";
+          return [niceISO(t.date), money(t.amount), `→ ${t.to}`, "completes" in t ? `(${t.completes}${removes})` : ""];
+        }),
+        [1],
+      ),
       ...moreLine(r.transfers_hidden, "transfer"),
       ...(r.transfers.length ? ["", "  These are suggestions. After making one, update checking and that item's balance."] : []),
     ]),

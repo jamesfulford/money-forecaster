@@ -256,7 +256,7 @@ describe("priorities", () => {
     const r = solomon(PRIORITIES).project("--verbose");
     const order = r.transfers.map((t: { to: string }) => t.to).filter((to: string, i: number, all: string[]) => all[i - 1] !== to);
     expect(order).toEqual(["Starter", "Card", "Trip"]);
-    expect(r.transfers[0]).toEqual({ date: TODAY, amount: 500, to: "Starter" });
+    expect(r.transfers[0]).toEqual({ date: TODAY, amount: 500, to: "Starter", completes: "fills it" });
   });
 
   test("after making today's suggested transfer, nothing more is free and nothing dips", () => {
@@ -353,6 +353,13 @@ describe("priorities", () => {
       if (balance < r.set_aside - 0.005) dips.push(`${e.date} ${e.name}: ${balance}`);
     }
     expect(dips).toEqual([]);
+  });
+
+  test("says which payments a finishing transfer removes", () => {
+    const app = solomon(PRIORITIES);
+    const card = app.project().transfers.find((t: { to: string }) => t.to === "Card");
+    expect(card).toMatchObject({ completes: "pays it off", removes_payments: { amount: 100, from: "2026-12-20" } });
+    expect(app.run("project").stdout).toContain("(pays it off; removes the 100 payments from Dec 20 2026)");
   });
 
   test("shows finishing sooner when priorities are followed", () => {

@@ -157,12 +157,12 @@ TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
   Feb 1 2027       2,100   → Emergency
   Feb 12 2027         40   → Emergency
   Feb 15 2027        515   → Emergency
-  Mar 1 2027         605   → Emergency
+  Mar 1 2027         605   → Emergency    (fills it)
   Mar 1 2027       1,425   → Car loan
-  Apr 1 2027    1,653.33   → Car loan
+  Apr 1 2027    1,653.33   → Car loan     (pays it off; removes the 250 payments from Apr 25 2027)
   Apr 1 2027      461.67   → Vacation
   Apr 9 2027          40   → Vacation
-  Apr 15 2027     598.33   → Vacation
+  Apr 15 2027     598.33   → Vacation     (fills it; removes the 100 payments from May 2 2027)
   Apr 15 2027      26.67   → Retirement
   May 1 2027       2,255   → Retirement
   May 15 2027        765   → Retirement

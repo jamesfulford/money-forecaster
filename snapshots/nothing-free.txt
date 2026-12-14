@@ -68,7 +68,7 @@ TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
   Apr 1 2027   100   → Trip
   May 1 2027   100   → Trip
   Jun 1 2027   100   → Trip
-  Jul 1 2027   100   → Trip
+  Jul 1 2027   100   → Trip   (fills it)
 
   These are suggestions. After making one, update checking and that item's balance.
 

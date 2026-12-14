@@ -94,11 +94,11 @@ FINISH DATES
 
 TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
 
-  Dec 13 2026     500   → Starter
-  Dec 13 2026   3,000   → Card
+  Dec 13 2026     500   → Starter   (fills it)
+  Dec 13 2026   3,000   → Card      (pays it off; removes the 100 payments from Dec 20 2026)
   Dec 13 2026     500   → Trip
   Jan 1 2027      900   → Trip
-  Feb 1 2027      500   → Trip
+  Feb 1 2027      500   → Trip      (fills it; removes the 100 payments from Feb 2 2027)
 
   These are suggestions. After making one, update checking and that item's balance.
 

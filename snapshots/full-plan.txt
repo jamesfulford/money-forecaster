@@ -145,7 +145,7 @@ TRANSFERS IF YOU FOLLOW YOUR PRIORITIES
   Feb 1 2027    2,100   → Emergency
   Feb 12 2027      40   → Emergency
   Feb 15 2027     515   → Emergency
-  Mar 1 2027      605   → Emergency
+  Mar 1 2027      605   → Emergency   (fills it)
 
   … 21 more transfers (--verbose shows all)
 
