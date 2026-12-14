@@ -344,9 +344,9 @@ describe("priorities", () => {
   });
 
   test("says how far away dates are, the way people talk", () => {
-    const app = solomon(lines("checking: 100000 as of 2026-12-13", "expenses:", "  Bill:", "    on: { 2026-12-14: 1, 2027-01-01: 1, 2027-01-28: 1, 2028-03-20: 1 }"));
+    const app = solomon(lines("checking: 100000 as of 2026-12-13", "expenses:", "  Bill:", "    on: { 2026-12-14: 1, 2027-01-01: 1, 2027-01-28: 1, 2027-02-12: 1, 2028-03-20: 1 }"));
     const out = app.run("explain", "Bill", "--years", "3").stdout;
-    for (const away of ["in 1 day", "in 19 days", "in 1 month 15 days", "in 1 year 3 months"]) expect(out).toContain(away);
+    for (const away of ["in 1 day", "in 19 days", "in 1 month 15 days", "in 61 days", "in 1 year 3 months"]) expect(out).toContain(away);
   });
 
   test("names the debt-free day, when the last debt is gone", () => {
@@ -364,11 +364,17 @@ describe("priorities", () => {
 
   test("a lasting change ends one rule and starts another without complaint", () => {
     const app = solomon(
-      lines("checking: 9000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1500, every: month on 1, until: 2026-12-31 }", "  Rent from 2027: { amount: 1800, every: month on 1 from 2027-01-01 }"),
+      lines("checking: 9000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1500, every: month on 1, until: 2026-12-31, in_emergency_fund: true }", "  Rent from 2027: { amount: 1800, every: month on 1 from 2027-01-01, in_emergency_fund: true }"),
     );
     const r = app.project("--verbose");
     expect(r.warnings.join(" ")).not.toContain("never happens");
     expect(r.biggest_next_12_months.money_out.map((m: { name: string }) => m.name)).toEqual(["Rent from 2027"]);
+    expect(r.emergency_fund_items).toEqual(["Rent from 2027"]);
+  });
+
+  test("a stale file lists everything that was due", () => {
+    const app = solomon(lines("checking: 9000 as of 2026-10-13", "expenses:", "  Food: { amount: 10, every: week on sat }"));
+    expect(app.problems()[0].match(/Food -10/g)).toHaveLength(9);
   });
 
   test("where a purchase sits in the priorities decides its date and what it delays", () => {

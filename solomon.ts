@@ -791,7 +791,7 @@ type Option = {
 type Options = { today: Day; years: number; verbose: boolean };
 
 /** Checks that every balance is still true today. Returns notes; throws if something was due. */
-function checkFreshness(model: Model, today: Day, verbose = false): string[] {
+function checkFreshness(model: Model, today: Day): string[] {
   const warnings: string[] = [];
   const problems: Problem[] = [];
   const past = (items: Item[], asOf: Day) => items.flatMap((i) => occurrences(i, asOf, today - 1)).sort((a, b) => a.date - b.date);
@@ -822,8 +822,7 @@ function checkFreshness(model: Model, today: Day, verbose = false): string[] {
       const sim = simulate(model, today, due);
       expected = sim.states.get(b.item)!.balance;
     }
-    const listed = due.slice(0, verbose ? due.length : 8).map((o) => `${o.item.name} ${o.item.kind === "income" ? "+" : "-"}${money(o.amount)} (${iso(o.date)})`);
-    if (due.length > listed.length) listed.push(`and ${due.length - listed.length} more (--verbose lists all)`);
+    const listed = due.map((o) => `${o.item.name} ${o.item.kind === "income" ? "+" : "-"}${money(o.amount)} (${iso(o.date)})`);
     problems.push({
       line: b.line,
       problem: `stale: ${b.label} is as of ${iso(asOf)}. Expected since then: ${listed.join(", ")}`,
@@ -921,7 +920,7 @@ function project(model: Model, o: Options) {
   const { today, verbose } = o;
   const p = prepare(model, today, o.years);
   const { cash, viewEnd, written } = p;
-  const warnings = [...checkFreshness(model, today, verbose), ...fileWarnings(model, today)];
+  const warnings = [...checkFreshness(model, today), ...fileWarnings(model, today)];
   const cap = <T>(list: T[], n: number) => (verbose ? list : list.slice(0, n));
 
   const year = written.flows.filter((f) => f.date < addMonths(today, 12));
@@ -1030,7 +1029,7 @@ function project(model: Model, o: Options) {
     };
   });
 
-  const covered = model.items.filter((i) => i.inEmergencyFund).map((i) => i.name);
+  const covered = model.items.filter((i) => i.inEmergencyFund && !ended(i, today)).map((i) => i.name);
   const yearly = o.years < 2 ? [] : Array.from({ length: o.years }, (_, k) => {
     const day = addMonths(today, 12 * (k + 1)) - 1;
     const owned = (kinds: Kind[]) => cents(queue.filter((i) => kinds.includes(i.kind)).reduce((a, i) => a + written.valueAt(i, day), 0));
@@ -1092,7 +1091,7 @@ function project(model: Model, o: Options) {
 function explain(model: Model, o: Options, name?: string) {
   const { today, verbose } = o;
   const p = prepare(model, today, o.years);
-  const warnings = [...checkFreshness(model, today, verbose), ...fileWarnings(model, today)];
+  const warnings = [...checkFreshness(model, today), ...fileWarnings(model, today)];
   if (name === undefined) {
     const trend = outlook(model, p, today);
     const runsOut = trend.belowZero ?? trend.belowSetAside;
@@ -1165,6 +1164,8 @@ function span(from: Day, to: Day): string {
   let months = 0;
   while (addMonths(from, months + 1) <= to) months++;
   const [years, rest, days] = [Math.floor(months / 12), months % 12, to - addMonths(from, months)];
+  // "1 month 30 days" reads as nearly two months, so say it in days
+  if (months && !years && days >= 28) return plural(to - from, "day");
   const parts: [number, string][] = years ? [[years, "year"], [rest, "month"]] : [[rest, "month"], [days, "day"]];
   return parts.filter(([n]) => n > 0).map(([n, word]) => plural(n, word)).join(" ") || "0 days";
 }
@@ -1610,7 +1611,7 @@ File format (amounts are positive; every balance carries its date):
            Weekends and holidays are not adjusted; use move.
 
 A lasting change (new rent, a raise) ends one rule and starts another, each with
-its own name. Carry any skip, change or move dated after the switch to the new one.
+its own name. Carry any skip, change or move dated on or after the switch to the new one.
 
   Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
   Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }

@@ -68,7 +68,7 @@ File format (amounts are positive; every balance carries its date):
            Weekends and holidays are not adjusted; use move.
 
 A lasting change (new rent, a raise) ends one rule and starts another, each with
-its own name. Carry any skip, change or move dated after the switch to the new one.
+its own name. Carry any skip, change or move dated on or after the switch to the new one.
 
   Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
   Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }

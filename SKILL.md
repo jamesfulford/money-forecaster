@@ -79,8 +79,8 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 |---|---|
 | How much can I spend? | `project` |
 | Why is that number so low? | `explain` |
-| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last; "last" means just above any `invest` entry, which takes all that is left. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
-| What if ...? | Ask when the change starts. Copy the file, edit the copy, run `project -f copy.yaml` and compare with the real file. Leave the real file alone. |
+| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last; "last" means just above any `invest` entry, which takes all that is left. `saved` money is already spoken for: if the user wants to use some for X, ask which priority it comes from, lower that `saved` and put it on X. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
+| What if ...? | Ask when the change starts. Copy the file beside the original as `whatif-<what>.yaml`, edit the copy, run `project -f` on it and compare with the real file. Leave the real file alone, and delete the copy afterwards unless the user wants it. |
 | How does this look in 20 years? | `project --years 20` |
 
 `free` is money no upcoming expense needs, assuming the income in the file arrives. Say which income it is waiting on when that matters (the next paycheck, a late payment), and mention any long wait before more money frees up.
@@ -141,7 +141,7 @@ priorities:
 
 - **Debt order.** Ramsey orders debts smallest balance first, because early wins keep people going. Highest `apr` first costs less interest but can feel slow. The tool follows the order in the file either way. To compare, run a copy with the other order and show the debt-free day and interest for both, then let the user pick.
 - **Likely expenses.** Some save for a near, probable cost (car repair, a birth, a move) during step 2, as a `goal` above the debts. Ask how likely it is and when.
-- **Emergency fund.** `months` counts only items marked `in_emergency_fund: true`: what the user would still pay if income stopped. Go through the list with them (housing, food, utilities, transport, insurance, minimum debt payments).
+- **Emergency fund.** `months` adds up the scheduled costs of the next that many months from today, so a change that starts later (a rent rise in April, a yearly bill) is not in the target yet. Use `target` for a fixed amount. `months` counts only items marked `in_emergency_fund: true`: what the user would still pay if income stopped. Go through the list with them (housing, food, utilities, transport, insurance, minimum debt payments).
 - **Mortgage.** `mortgage: true` keeps it out of debt-free day.
 
 **Tithing and other giving** is a fixed expense on the dates the user gives, like `Tithe: { amount: 230, every: "month on 1, 15" }`. Comment what it is a share of (`# 10% of take-home`) and update it when their income changes. Ramsey suggests giving 10% through every step; it is the user's choice.
@@ -154,10 +154,34 @@ priorities:
   2. Run `project` again: the expected figures now reflect that.
   3. Write each real balance with today's date. If one differs a lot from expected, ask what is missing from the file.
   4. Ask about the balances the user did not mention, including `saved` ones with no scheduled payment: nothing flags those as out of date.
-- For a lasting change (new rent, a raise), end the old rule with `until` and add a new one starting `from` the date, as `--help` shows. Carry later `skip`, `change` and `move` entries to the new rule.
+- For a lasting change (new rent, a raise), end the old rule with `until` and add a new one starting `from` the date, as `--help` shows. Carry `skip`, `change` and `move` entries dated on or after the switch to the new rule.
 - Use `move` to reschedule one occurrence and `skip` to drop one. Edit the YAML for everything else.
 - Suggestions are only that: nothing has been moved, and nothing is recorded. Present them as options. After the user acts on one, lower `checking` and update that item's balance.
 - If you can schedule reminders, offer one for the next suggestion (`suggestions.csv`).
+
+## Checkpoints
+
+To see whether plans are drifting earlier or later, save what the tool said and compare later. Offer this after setting up a file and at each catch-up.
+
+```bash
+mkdir -p checkpoints
+cp solomon.yaml checkpoints/2027-01-06.yaml
+bun solomon.ts project --verbose --format json > checkpoints/2027-01-06.json
+```
+
+Name them by the date they were taken. To compare, read an earlier `.json` against the current output:
+
+| Compare | Field |
+|---|---|
+| Debt-free day | `debt_free.following_priorities` and `.as_written` |
+| Goal and fund dates | `finish_dates` |
+| Spare money | `free_today` |
+| Trouble ahead | `shortfall.below_set_aside_on`, `below_zero_on` |
+
+- Report the change and its direction: "debt-free day moved from Apr 1 to May 1, a month later".
+- Then diff the two `.yaml` files to say why. If the file barely changed, the cause is that balances came in above or below what was expected.
+- Use the same `--years` each time, or later dates may be missing from one side.
+- These hold the user's finances. Keep them beside the file, and leave them out of anything shared.
 
 ## Errors and warnings
 
