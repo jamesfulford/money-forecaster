@@ -126,12 +126,6 @@ exports[`output formats json and yaml shapes 1`] = `
     "date": "2027-01-01",
   },
   "options_for_free_money": [],
-  "relies_on": {
-    "amount": 1000,
-    "date": "2026-12-18",
-    "free_today_without_it": -300,
-    "name": "Pay",
-  },
   "set_aside": 100,
   "shortfall": {
     "below_set_aside_on": null,

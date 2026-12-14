@@ -63,7 +63,15 @@ File format (amounts are positive; every balance carries its date):
   extras:  until: <date>    times: <n> (needs from)    in_emergency_fund: true
            skip: [<date>]   change: { <date>: <amount> }   move: { <date>: <new date> }
            skip/change/move affect that ONE occurrence, named by the date the
-           schedule produces. For a lasting change, end the rule with "until" and add
-           a second rule that starts "from" the new date.
+           schedule produces.
            The move and skip commands take the date it currently happens on.
            Weekends and holidays are not adjusted; use move.
+
+A lasting change (new rent, a raise) ends one rule and starts another, each with
+its own name. Carry any skip, change or move dated after the switch to the new one.
+
+  Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
+  Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }
+
+project writes chart.html, ledger.csv and suggestions.csv to .solomon/<file name>/
+beside the file, so each copy keeps its own.

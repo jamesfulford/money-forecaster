@@ -14,7 +14,6 @@ solomon.yaml · today is Dec 13 2026
 
   FREE TODAY            700
   Limited by Rent on Jan 1 2027 (in 19 days)
-  Counts on Pay (1,000) arriving Dec 18 2026 (in 5 days); without it: -300
   Checking 1,000, set aside 100
 
 

@@ -834,13 +834,19 @@ function checkFreshness(model: Model, today: Day, verbose = false): string[] {
   return warnings;
 }
 
+/** A rule finished by "until" or "times" before today, usually because another replaced it. */
+function ended(item: Item, today: Day): boolean {
+  const s = item.schedule;
+  return s?.type === "every" && (s.until ?? s.last ?? Infinity) < addMonths(today, 1) && !occurrences(item, today, today + 366 * 40).length;
+}
+
 function fileWarnings(model: Model, today: Day): string[] {
   const out: string[] = [];
   if (!model.hasSetAside) out.push("no set_aside: `free` assumes you are willing to spend down to zero.");
   if (!model.items.some((i) => i.kind === "income")) out.push("there is no income in this file.");
   for (const item of model.items) {
     const s = item.schedule;
-    if (s && !occurrences(item, today, today + 366 * 40).length)
+    if (s && !occurrences(item, today, today + 366 * 40).length && !ended(item, today))
       out.push(`${item.name} never happens from ${iso(today)} on.`);
     if (item.apr > 0.4) out.push(`${item.name} has an apr of ${cents(item.apr * 100)}%. Check that it is right.`);
     if (item.kind === "debt" && s && item.balance!.amount * (item.apr / 12) >= item.amount)
@@ -924,7 +930,7 @@ function project(model: Model, o: Options) {
   const [moneyIn, moneyOut] = [sum(true), sum(false)];
   const side = (income: boolean) =>
     totals
-      .filter((t) => (t.item.kind === "income") === income && t.item.schedule && (verbose || t.total > 0))
+      .filter((t) => (t.item.kind === "income") === income && t.item.schedule && (verbose ? t.total > 0 || !ended(t.item, today) : t.total > 0))
       .sort((a, b) => b.total - a.total)
       .map((t) => ({
         name: t.item.name,
@@ -1037,22 +1043,7 @@ function project(model: Model, o: Options) {
     };
   });
 
-  // does today's number lean on money that has not arrived?
   const limit = downward ? null : limitedBy(model, p, today);
-  const next = limit && written.flows.find((f) => f.item.kind === "income" && f.date <= parseDate(limit.date)!);
-  let relies_on;
-  if (next && free !== null) {
-    const without = written.flows.filter((f) => !(f.date === next.date && f.item.kind === "income"));
-    const freeWithout = cashSeries(model, without, today, p.cashEnd).freeToday;
-    const sameDay = written.flows.filter((f) => f.date === next.date && f.item.kind === "income");
-    if (freeWithout < free)
-      relies_on = {
-        name: sameDay.map((f) => f.item.name).join(" and "),
-        date: iso(next.date),
-        amount: cents(sameDay.reduce((a, f) => a + f.amount, 0)),
-        free_today_without_it: freeWithout,
-      };
-  }
 
   const STEPS = 12, SUGGESTIONS = 6, BIGGEST = 5;
   const result = {
@@ -1062,7 +1053,6 @@ function project(model: Model, o: Options) {
     checking: model.checking.amount,
     free_today: free,
     limited_by: limit,
-    relies_on,
     shortfall,
     free_over_time: cap(freeOverTime, STEPS),
     free_over_time_hidden: freeOverTime.length - cap(freeOverTime, STEPS).length,
@@ -1202,8 +1192,6 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
     out.push(`  Limited by ${r.limited_by.by}${r.limited_by.by === "your balance today" ? "" : ` on ${when(r.limited_by.date)}`}`);
     if (big) out.push(`  Biggest cost before then: ${big.name}, ${money(big.amount)} on ${when(big.date)}`);
   }
-  const on = r.relies_on;
-  if (on) out.push(`  Counts on ${on.name} (${money(on.amount)}) arriving ${when(on.date)}; without it: ${money(on.free_today_without_it)}`);
   out.push(`  Checking ${money(r.checking)}, set aside ${money(r.set_aside)}`);
   if (s.below_set_aside_on || s.below_zero_on || r.free_today === null) out.push("");
   if (s.below_set_aside_on) out.push(`  !! Balance dips into your set aside on ${when(s.below_set_aside_on)}`);
@@ -1617,10 +1605,18 @@ File format (amounts are positive; every balance carries its date):
   extras:  until: <date>    times: <n> (needs from)    in_emergency_fund: true
            skip: [<date>]   change: { <date>: <amount> }   move: { <date>: <new date> }
            skip/change/move affect that ONE occurrence, named by the date the
-           schedule produces. For a lasting change, end the rule with "until" and add
-           a second rule that starts "from" the new date.
+           schedule produces.
            The move and skip commands take the date it currently happens on.
            Weekends and holidays are not adjusted; use move.
+
+A lasting change (new rent, a raise) ends one rule and starts another, each with
+its own name. Carry any skip, change or move dated after the switch to the new one.
+
+  Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
+  Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }
+
+project writes chart.html, ledger.csv and suggestions.csv to .solomon/<file name>/
+beside the file, so each copy keeps its own.
 `;
 
 export function run(argv: string[], cwd: string): { code: number; stdout: string; stderr: string } {

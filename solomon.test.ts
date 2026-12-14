@@ -109,10 +109,6 @@ describe("free money", () => {
     expect(second.gained).toBe(second.free - 700);
   });
 
-  test("says when today's number counts on money that has not arrived", () => {
-    expect(solomon(BASIC).project().relies_on).toEqual({ name: "Pay", date: "2026-12-18", amount: 1000, free_today_without_it: -300 });
-  });
-
   test("warns when the balance will run out", () => {
     const app = solomon(lines("checking: 500 as of 2026-12-13", "set_aside: 100", "expenses:", "  Rent: { amount: 300, every: month on 1 }"));
     const r = app.project();
@@ -364,6 +360,15 @@ describe("priorities", () => {
     const home = "  - debt: Home\n    mortgage: true\n    balance: 90000 as of 2026-12-13\n    apr: 6%\n    pay: 100\n    every: month on 1\n";
     expect(solomon(PRIORITIES + home).project().debt_free).toMatchObject({ following_priorities: TODAY, not_counting: ["Home"] });
     expect(solomon(PRIORITIES + home).run("project").stdout).toContain("DEBT-FREE DAY (not counting Home): Dec 13 2026");
+  });
+
+  test("a lasting change ends one rule and starts another without complaint", () => {
+    const app = solomon(
+      lines("checking: 9000 as of 2026-12-13", "set_aside: 0", "expenses:", "  Rent: { amount: 1500, every: month on 1, until: 2026-12-31 }", "  Rent from 2027: { amount: 1800, every: month on 1 from 2027-01-01 }"),
+    );
+    const r = app.project("--verbose");
+    expect(r.warnings.join(" ")).not.toContain("never happens");
+    expect(r.biggest_next_12_months.money_out.map((m: { name: string }) => m.name)).toEqual(["Rent from 2027"]);
   });
 
   test("where a purchase sits in the priorities decides its date and what it delays", () => {

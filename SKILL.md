@@ -79,11 +79,13 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 |---|---|
 | How much can I spend? | `project` |
 | Why is that number so low? | `explain` |
-| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
+| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last; "last" means just above any `invest` entry, which takes all that is left. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
 | What if ...? | Ask when the change starts. Copy the file, edit the copy, run `project -f copy.yaml` and compare with the real file. Leave the real file alone. |
 | How does this look in 20 years? | `project --years 20` |
 
-`free` is money no upcoming expense needs, assuming the income in the file arrives. Say so when the answer depends on a paycheck that has not landed, and mention any long wait before more money frees up.
+`free` is money no upcoming expense needs, assuming the income in the file arrives. Say which income it is waiting on when that matters (the next paycheck, a late payment), and mention any long wait before more money frees up.
+
+When `free` is negative, the user is that far short of keeping `set_aside`. Say so plainly, with the date and what causes it (`explain`), and do not suggest spending.
 
 When spending exceeds income over the projection, there is no `free` figure (`free_today` is null). Say so plainly, give the dates the balance drops below `set_aside` and zero, and look with the user at what to cut, delay or earn. Do not work out a spendable amount yourself.
 
@@ -151,6 +153,8 @@ priorities:
   1. First `move` or `skip` anything that did not happen as scheduled.
   2. Run `project` again: the expected figures now reflect that.
   3. Write each real balance with today's date. If one differs a lot from expected, ask what is missing from the file.
+  4. Ask about the balances the user did not mention, including `saved` ones with no scheduled payment: nothing flags those as out of date.
+- For a lasting change (new rent, a raise), end the old rule with `until` and add a new one starting `from` the date, as `--help` shows. Carry later `skip`, `change` and `move` entries to the new rule.
 - Use `move` to reschedule one occurrence and `skip` to drop one. Edit the YAML for everything else.
 - Suggestions are only that: nothing has been moved, and nothing is recorded. Present them as options. After the user acts on one, lower `checking` and update that item's balance.
 - If you can schedule reminders, offer one for the next suggestion (`suggestions.csv`).
