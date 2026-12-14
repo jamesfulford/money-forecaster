@@ -26,11 +26,11 @@ exports[`output formats json and yaml shapes 1`] = `
   },
   "checking": 1000,
   "emergency_costs": [],
-  "file": "solomon.yaml",
+  "file": "cashflows.yaml",
   "files": {
-    "chart": ".solomon/solomon/chart.html",
-    "ledger": ".solomon/solomon/ledger.csv",
-    "suggestions": ".solomon/solomon/suggestions.csv",
+    "chart": ".cashflows/cashflows/chart.html",
+    "ledger": ".cashflows/cashflows/ledger.csv",
+    "suggestions": ".cashflows/cashflows/suggestions.csv",
   },
   "finish_dates": [],
   "free_over_time": [

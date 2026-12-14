@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * solomon: offline cash flow projection from a YAML file. No dependencies.
+ * cashflows: offline cash flow projection from a YAML file. No dependencies.
  *
  * Sections: dates | YAML subset parser | file format | schedules | simulation |
  * reports | rendering | editing | command line
@@ -1544,9 +1544,9 @@ function edit(source: string, action: "move" | "skip", today: Day, name: string,
 
 // ──────────────────────────── command line ────────────────────────────
 
-const HELP = `solomon: how much of your checking balance is free to spend? Offline, from a YAML file.
+const HELP = `cashflows: how much of your checking balance is free to spend? Offline, from a YAML file.
 
-Usage: solomon <command> [options]
+Usage: cashflows <command> [options]
 
 Commands:
   project                        Free money now and later, biggest items, finish dates,
@@ -1556,7 +1556,7 @@ Commands:
   skip <name> <date>             Drop one occurrence (edits the file)
 
 Options:
-  -f, --file <path>   State file (default: solomon.yaml). Copy it to try a what-if.
+  -f, --file <path>   State file (default: cashflows.yaml). Copy it to try a what-if.
   --format <fmt>      text (default), yaml or json
   --verbose           Show every step, item and suggestion instead of the first few
   --years <n>         project, explain: look n years ahead (default 1)
@@ -1616,7 +1616,7 @@ its own name. Carry any skip, change or move dated on or after the switch to the
   Rent: { amount: 1500, every: month on 1, until: 2027-01-31 }
   Rent from Feb 2027: { amount: 1800, every: month on 1 from 2027-02-01 }
 
-project writes chart.html, ledger.csv and suggestions.csv to .solomon/<file name>/
+project writes chart.html, ledger.csv and suggestions.csv to .cashflows/<file name>/
 beside the file, so each copy keeps its own.
 `;
 
@@ -1625,7 +1625,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
   let stderr = "";
   let format = "text";
   const done = (code: number) => ({ code, stdout, stderr });
-  let file = "solomon.yaml";
+  let file = "cashflows.yaml";
   try {
     const args: string[] = [];
     let today: Day | undefined;
@@ -1684,7 +1684,7 @@ export function run(argv: string[], cwd: string): { code: number; stdout: string
 
     if (command === "project") {
       const { result, artifacts } = project(loadModel(source), options);
-      const dir = join(dirname(path), ".solomon", basename(path).replace(/\.ya?ml$/i, ""));
+      const dir = join(dirname(path), ".cashflows", basename(path).replace(/\.ya?ml$/i, ""));
       mkdirSync(dir, { recursive: true });
       const files: Record<string, string> = {};
       for (const [name, content] of Object.entries(artifacts)) {

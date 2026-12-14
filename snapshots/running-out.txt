@@ -1,6 +1,6 @@
-$ solomon project    (today: 2026-12-13, exit 0)
+$ cashflows project    (today: 2026-12-13, exit 0)
 
-──── solomon.yaml ────
+──── cashflows.yaml ────
 checking: 900 as of 2026-12-13
 set_aside: 200
 income:
@@ -13,7 +13,7 @@ warning: your balance is projected to go BELOW ZERO on 2027-03-03.
 warning: spending exceeds income through 2028-12-12, so nothing is reported as free.
 
 ──── stdout ────
-solomon.yaml · today is Dec 13 2026
+cashflows.yaml · today is Dec 13 2026
 
 
   NOTHING IS FREE       spending exceeds income
@@ -35,5 +35,5 @@ BIGGEST ITEMS, NEXT 12 MONTHS   (% = share of income)
 
 MORE DETAIL
 
-  Chart               .solomon/solomon/chart.html
-  Every transaction   .solomon/solomon/ledger.csv
+  Chart               .cashflows/cashflows/chart.html
+  Every transaction   .cashflows/cashflows/ledger.csv

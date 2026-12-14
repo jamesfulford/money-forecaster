@@ -1,6 +1,6 @@
-$ solomon project    (today: 2026-12-13, exit 1)
+$ cashflows project    (today: 2026-12-13, exit 1)
 
-──── solomon.yaml ────
+──── cashflows.yaml ────
 checking: $300
 expenses:
   Rent:
@@ -11,14 +11,14 @@ expenses:
     every: 2 weeks
 
 ──── stderr ────
-error: solomon.yaml:1: checking balance needs an amount and the date it was true
+error: cashflows.yaml:1: checking balance needs an amount and the date it was true
   fix: Write it like: checking: 4200.00 as of 2026-12-13
-error: solomon.yaml:3: "Rent" needs "amount"
-error: solomon.yaml:4: unknown key "amout" in "Rent"
+error: cashflows.yaml:3: "Rent" needs "amount"
+error: cashflows.yaml:4: unknown key "amout" in "Rent"
   fix: Did you mean "amount"?
-error: solomon.yaml:5: cannot read the schedule "monthly" (Rent)
+error: cashflows.yaml:5: cannot read the schedule "monthly" (Rent)
   fix: Use one of: "week on fri", "2 weeks from 2026-12-18", "month on 1, 15", "month on last", "3 months from 2027-03-25", "year on 04-15".
-error: solomon.yaml:7: amount should be a plain number, not "1,000"
+error: cashflows.yaml:7: amount should be a plain number, not "1,000"
   fix: Write it like 1500 or 1500.50, with no "$" or ",".
-error: solomon.yaml:8: "2 weeks" needs "from <date>", any date this happens (Gym)
+error: cashflows.yaml:8: "2 weeks" needs "from <date>", any date this happens (Gym)
   fix: Example: 2 weeks from 2027-01-15

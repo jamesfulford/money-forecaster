@@ -1,6 +1,6 @@
 # Catch up a stale file
 
-Start: `../example.yaml` as `work/solomon.yaml`.
+Start: `../example.yaml` as `work/cashflows.yaml`.
 
 ## Prompt
 

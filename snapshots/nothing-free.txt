@@ -1,6 +1,6 @@
-$ solomon project    (today: 2026-12-13, exit 0)
+$ cashflows project    (today: 2026-12-13, exit 0)
 
-──── solomon.yaml ────
+──── cashflows.yaml ────
 checking: 300 as of 2026-12-13
 set_aside: 500
 income:
@@ -16,7 +16,7 @@ priorities:
 warning: your balance is projected to go below your set_aside on 2026-12-13.
 
 ──── stdout ────
-solomon.yaml · today is Dec 13 2026
+cashflows.yaml · today is Dec 13 2026
 
 
   FREE TODAY            -200   (you are 200 short)
@@ -75,6 +75,6 @@ SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
 MORE DETAIL
 
-  Chart               .solomon/solomon/chart.html
-  Every transaction   .solomon/solomon/ledger.csv
-  Suggestions         .solomon/solomon/suggestions.csv
+  Chart               .cashflows/cashflows/chart.html
+  Every transaction   .cashflows/cashflows/ledger.csv
+  Suggestions         .cashflows/cashflows/suggestions.csv

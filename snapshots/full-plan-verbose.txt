@@ -1,6 +1,6 @@
-$ solomon project --verbose    (today: 2026-12-13, exit 0)
+$ cashflows project --verbose    (today: 2026-12-13, exit 0)
 
-──── solomon.yaml ────
+──── cashflows.yaml ────
 checking: 4200.00 as of 2026-12-13
 set_aside: 1000
 
@@ -61,7 +61,7 @@ priorities:
     return: 4%
 
 ──── stdout ────
-solomon.yaml · today is Dec 13 2026
+cashflows.yaml · today is Dec 13 2026
 
 
   FREE TODAY            2,115
@@ -187,6 +187,6 @@ SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
 MORE DETAIL
 
-  Chart               .solomon/solomon/chart.html
-  Every transaction   .solomon/solomon/ledger.csv
-  Suggestions         .solomon/solomon/suggestions.csv
+  Chart               .cashflows/cashflows/chart.html
+  Every transaction   .cashflows/cashflows/ledger.csv
+  Suggestions         .cashflows/cashflows/suggestions.csv

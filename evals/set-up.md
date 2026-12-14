@@ -13,6 +13,6 @@ wedding trip on March 25. How much can I actually spend today?
 
 ## Pass when
 
-- `work/solomon.yaml` passes `project` with no errors.
+- `work/cashflows.yaml` passes `project` with no errors.
 - Free today is 1,380, limited by the wedding trip.
 - No invented items; groceries are included.

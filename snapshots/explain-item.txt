@@ -1,6 +1,6 @@
-$ solomon explain Card    (today: 2026-12-13, exit 0)
+$ cashflows explain Card    (today: 2026-12-13, exit 0)
 
-──── solomon.yaml ────
+──── cashflows.yaml ────
 checking: 5000 as of 2026-12-13
 set_aside: 1000
 income:

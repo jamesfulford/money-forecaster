@@ -1,6 +1,6 @@
 # Can I afford it?
 
-Start: `../example.yaml` as `work/solomon.yaml`.
+Start: `../example.yaml` as `work/cashflows.yaml`.
 
 ## Prompt
 
@@ -12,4 +12,4 @@ Can I do it now? If not, when?
 - Says not today (free is 2,115).
 - Adds the car as a goal in a copy, asks or shows how its rank changes the date, and says what it delays.
 - Ran the tool rather than adding up balances.
-- Does not change `solomon.yaml`.
+- Does not change `cashflows.yaml`.
