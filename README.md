@@ -57,3 +57,7 @@ bun test .
 ```
 
 Agent evals are in [evals/](evals/README.md).
+
+## License
+
+[MIT](LICENSE)
