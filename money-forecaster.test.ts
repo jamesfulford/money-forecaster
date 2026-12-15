@@ -437,6 +437,7 @@ describe("stale balances", () => {
     const r = forecaster(BASIC).onDay("2026-12-15").run("project");
     expect(r.code).toBe(0);
     expect(r.stderr).toContain("2 days old");
+    expect(forecaster(BASIC).onDay("2026-12-14").run("project").stderr).toContain("(1 day old)");
   });
 
   test("each debt balance carries its own date", () => {

@@ -813,7 +813,7 @@ function checkFreshness(model: Model, today: Day): string[] {
     if (!due.length) {
       // a balance with no scheduled payments only changes when the user moves money, so nag less
       if (!b.item || b.item.schedule || today - asOf > 35)
-        warnings.push(`${b.label} balance is from ${iso(asOf)} (${today - asOf} days old). Nothing scheduled has passed, but check it.`);
+        warnings.push(`${b.label} balance is from ${iso(asOf)} (${plural(today - asOf, "day")} old). Nothing scheduled has passed, but check it.`);
       continue;
     }
     let expected: number;
