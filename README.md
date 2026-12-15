@@ -30,7 +30,13 @@ That is from [example.yaml](example.yaml), with made-up numbers.
 
 Needs [Bun](https://bun.sh). No other dependencies.
 
-Put this folder where your agent looks for skills. For Claude Code, that is `~/.claude/skills/money-forecaster`. Then ask your agent one of the questions above.
+Put this folder where your agent looks for skills. For Claude Code:
+
+```bash
+git clone https://github.com/jamesfulford/money-forecaster.git ~/.claude/skills/money-forecaster
+```
+
+Then ask your agent one of the questions above.
 
 To use it without an agent:
 
