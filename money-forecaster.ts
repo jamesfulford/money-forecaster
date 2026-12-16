@@ -538,7 +538,7 @@ export function loadModel(source: string): Model {
         }
         const kind = found[0];
         const payKey = kind === "debt" ? "pay" : "save";
-        const own = { debt: ["balance", "apr", "mortgage"], goal: ["target", "saved"], fund: ["months", "target", "saved"], invest: ["saved", "return"] }[kind];
+        const own = { debt: ["balance", "apr", "mortgage"], goal: ["target", "saved"], fund: ["months", "target", "saved"], invest: ["saved", "return", "target"] }[kind];
         const f = fields(node, `this ${kind}`, [kind, ...own, payKey, "every", ...EXCEPTIONS]);
         const name = text(f[kind], `"${kind}"`);
         if (!name) continue;
@@ -567,6 +567,7 @@ export function loadModel(source: string): Model {
           if (f.target) item.target = positive(f.target, "target");
           if (item.months !== undefined && !Number.isInteger(item.months)) bad(f.months.line, "months must be a whole number");
         }
+        if (kind === "invest" && f.target) item.target = positive(f.target, "target");
         if (!f[payKey] !== !f.every) bad(node.line, `"${name}" needs both "${payKey}" and "every", or neither`);
         if (f[payKey]) item.amount = positive(f[payKey], payKey) || 0;
         item.schedule = schedule(item, f);
@@ -634,8 +635,14 @@ type State = { balance: number; last: Day; interest: number; finished?: Day; his
 const dailyRate = (apr: number) => (Math.pow(1 + apr / 12, 12) - 1) / 365;
 
 function targetOf(model: Model, item: Item, today: Day): number {
-  if (item.kind === "invest") return Infinity;
+  if (item.kind === "invest") return item.target ?? Infinity;
   return item.target ?? emergencyCost(model, today, item.months!);
+}
+
+/** The day a balance earning `growth` a year, with nothing added, reaches `target`. */
+function growthReaches(balance: number, from: Day, growth: number, target: number): Day {
+  if (balance <= 0 || growth <= 0 || !(target < Infinity)) return Infinity;
+  return from + Math.ceil((365 * Math.log(target / balance)) / Math.log(1 + growth));
 }
 
 function emergencyCost(model: Model, today: Day, months: number): number {
@@ -682,9 +689,15 @@ function simulate(model: Model, today: Day, scheduled: Occurrence[], transfers: 
         state.balance = cents(state.balance - amount);
       } else {
         const target = targets.get(item)!;
+        const [was, from] = [state.balance, state.last];
         state.balance *= Math.pow(1 + item.growth, Math.max(0, date - state.last) / 365);
+        state.last = date;
         amount = cents(Math.min(amount, target - state.balance));
-        if (amount <= 0) continue;
+        if (amount <= 0) {
+          // growth alone got it there
+          if (state.balance >= target - 0.005 && state.finished === undefined) state.finished = Math.min(date, growthReaches(was, from, item.growth, target));
+          continue;
+        }
         state.balance = cents(state.balance + amount);
       }
       state.last = date;
@@ -693,6 +706,14 @@ function simulate(model: Model, today: Day, scheduled: Occurrence[], transfers: 
       if (done && state.finished === undefined) state.finished = date;
     }
     flows.push({ date, item, amount: item.kind === "income" ? amount : -amount, transfer: f.transfer });
+  }
+
+  // Interest alone can finish something that no later payment has to top up.
+  for (const [item, state] of states) {
+    if (item.kind === "debt" || state.finished !== undefined) continue;
+    const [date, balance] = state.history.at(-1) ?? [item.balance!.asOf, item.balance!.amount];
+    const day = growthReaches(balance, date, item.growth, targets.get(item)!);
+    if (day <= today + 366 * 30) state.finished = day;
   }
 
   /** How much more this item could take at the end of `day`. */
@@ -704,7 +725,7 @@ function simulate(model: Model, today: Day, scheduled: Occurrence[], transfers: 
       [date, balance] = h;
     }
     if (item.kind === "debt") return balance <= 0.005 ? 0 : cents(balance * (1 + dailyRate(item.apr) * Math.max(0, day - date)));
-    return Math.max(0, cents(targets.get(item)! - balance));
+    return Math.max(0, cents(targets.get(item)! - balance * Math.pow(1 + item.growth, Math.max(0, day - date) / 365)));
   };
   /** Balance of the item at the end of `day`, with growth or interest to that day. */
   const valueAt = (item: Item, day: Day): number => {
@@ -850,14 +871,14 @@ function fileWarnings(model: Model, today: Day): string[] {
     if (item.apr > 0.4) out.push(`${item.name} has an apr of ${cents(item.apr * 100)}%. Check that it is right.`);
     if (item.kind === "debt" && s && item.balance!.amount * (item.apr / 12) >= item.amount)
       out.push(`${item.name}: the payment may not cover the interest, so it may never be paid off.`);
-    if (item.balance && item.kind !== "invest" && (item.kind === "debt" ? item.balance.amount === 0 : item.balance.amount >= targetOf(model, item, today)))
+    if (item.balance && (item.kind === "debt" ? item.balance.amount === 0 : item.balance.amount >= targetOf(model, item, today)))
       out.push(`${item.name} is already ${item.kind === "debt" ? "paid off" : "fully funded"}.`);
     if (item.months !== undefined && !model.items.some((i) => i.inEmergencyFund)) out.push(`${item.name} counts months of costs, but nothing is marked "in_emergency_fund: true".`);
   }
-  const firstInvest = model.items.findIndex((i) => i.kind === "invest");
+  const firstInvest = model.items.findIndex((i) => i.kind === "invest" && i.target === undefined);
   if (firstInvest >= 0)
     for (const item of model.items.slice(firstInvest + 1).filter((i) => i.balance))
-      out.push(`${item.name} is listed after an "invest", which takes all spare money, so it gets none.`);
+      out.push(`${item.name} is listed after an "invest" with no target, which takes all spare money, so it gets none.`);
   for (const e of model.items.filter((i) => i.kind === "expense"))
     for (const p of model.items.filter((i) => i.balance && i.schedule))
       if (e.amount === p.amount && JSON.stringify(shape(e)) === JSON.stringify(shape(p)))
@@ -974,7 +995,7 @@ function project(model: Model, o: Options) {
     if (need < 0.01) return [];
     const put = cents(Math.min(free, need));
     const lump = simulate(model, today, p.scheduled, [{ date: today, item, amount: put }]);
-    if (item.kind === "invest") {
+    if (item.kind === "invest" && item.target === undefined) {
       const worth = cents(put * Math.pow(1 + item.growth, (viewEnd - today) / 365));
       return [{ put, toward: item.name, type: item.kind, worth, by: iso(viewEnd) }];
     }
@@ -993,16 +1014,26 @@ function project(model: Model, o: Options) {
   });
 
   const plan = downward ? { transfers: [], sim: written } : followPriorities(model, today, p.near, viewEnd, p.cashEnd);
-  const finishDates = queue.filter((i) => i.kind !== "invest").map((item) => {
+  // Dates come from looking further than the view when something is still unmet, up to 30 years.
+  const goals = queue.filter((i) => i.kind !== "invest" || i.target !== undefined);
+  const unmet = (sim: typeof written, by: Day) => goals.some((i) => (sim.states.get(i)!.finished ?? Infinity) > by);
+  let dates = { sim: plan.sim, end: viewEnd };
+  if (!downward && unmet(dates.sim, dates.end))
+    for (const years of [5, 15, 30].filter((y) => y > o.years)) {
+      const q = prepare(model, today, years);
+      dates = { sim: followPriorities(model, today, q.near, q.viewEnd, q.cashEnd).sim, end: q.viewEnd };
+      if (!unmet(dates.sim, dates.end)) break;
+    }
+  const finishDates = goals.map((item) => {
     const a = written.states.get(item)!.finished;
-    const b = plan.sim.states.get(item)!.finished;
+    const b = dates.sim.states.get(item)!.finished;
     return {
       name: item.name,
       type: item.kind,
       target: item.kind === "debt" ? null : written.targets.get(item)!,
       as_written: a === undefined ? null : iso(a),
       has_scheduled_payment: item.schedule !== undefined,
-      following_priorities: !downward && b !== undefined && b <= viewEnd ? iso(b) : null,
+      following_priorities: !downward && b !== undefined && b <= dates.end ? iso(b) : null,
     };
   });
   // The day the last debt is gone.
@@ -1013,7 +1044,7 @@ function project(model: Model, o: Options) {
     return days.every((d) => d !== undefined && d <= by) ? iso(Math.max(...(days as Day[]))) : null;
   };
   const debtFree = debts.length
-    ? { following_priorities: downward ? null : lastPayoff(plan.sim.states, viewEnd), as_written: lastPayoff(written.states, p.farEnd), not_counting: mortgages.length ? mortgages : undefined }
+    ? { following_priorities: downward ? null : lastPayoff(dates.sim.states, dates.end), as_written: lastPayoff(written.states, p.farEnd), not_counting: mortgages.length ? mortgages : undefined }
     : undefined;
 
   // A transfer that finishes an item also cancels the payments that would have followed.
@@ -1048,6 +1079,7 @@ function project(model: Model, o: Options) {
   const result = {
     today: iso(today),
     view_ends: iso(viewEnd),
+    dates_looked_until: iso(dates.end),
     set_aside: model.setAside,
     checking: model.checking.amount,
     free_today: free,
@@ -1222,7 +1254,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   const today = r.today;
   const options = r.options_for_free_money.flatMap((o) => {
     const lines = ["", `  Put ${money(o.put)} toward ${o.toward}`];
-    if (o.type === "invest") lines.push(`      Worth ${money(o.worth!)} by ${niceISO(o.by!)}`);
+    if (o.worth !== undefined) lines.push(`      Worth ${money(o.worth!)} by ${niceISO(o.by!)}`);
     else {
       const verb = o.type === "debt" ? "Paid off" : "Finished";
       if (o.finished_on === null)
@@ -1265,7 +1297,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
     ].slice(r.emergency_costs.length ? 0 : 2)),
   );
 
-  const beyond = `after ${niceISO(r.view_ends)}`;
+  const beyond = `after ${niceISO(r.dates_looked_until)}`;
   out.push(
     ...section(
       "FINISH DATES",
@@ -1288,7 +1320,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   const debtFreeLines = !free
     ? []
     : [
-        `  ★ DEBT-FREE DAY${free.not_counting ? ` (not counting ${free.not_counting.join(", ")})` : ""}: ${free.following_priorities === null ? `after ${niceISO(r.view_ends)} (try --years)` : when(free.following_priorities)}`,
+        `  ★ DEBT-FREE DAY${free.not_counting ? ` (not counting ${free.not_counting.join(", ")})` : ""}: ${free.following_priorities === null ? `after ${niceISO(r.dates_looked_until)}` : when(free.following_priorities)}`,
         free.as_written === null
           ? "    Never, with only scheduled payments"
           : free.as_written === free.following_priorities
@@ -1596,9 +1628,10 @@ File format (amounts are positive; every balance carries its date):
     - goal: Vacation                     # save + every optional
       target: 2000
       saved: 500.00 as of 2026-12-13
-    - invest: Retirement                 # no target; takes the rest
+    - invest: Retirement                 # takes the rest, unless it has a target
       saved: 12000.00 as of 2026-12-13
       return: 4%                         # after inflation
+      target: 200000                     # optional: stop here, and see the date it is met
 
   every:   week on fri | week on mon, thu | 2 weeks from <date> | month on 1, 15 |
            month on last | 3 months from <date> | year on 04-15 | 2 years from <date>

@@ -25,6 +25,7 @@ exports[`output formats json and yaml shapes 1`] = `
     "total_out": 14400,
   },
   "checking": 1000,
+  "dates_looked_until": "2027-12-12",
   "emergency_costs": [],
   "file": "money-forecaster.yaml",
   "files": {

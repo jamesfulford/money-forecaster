@@ -53,9 +53,10 @@ File format (amounts are positive; every balance carries its date):
     - goal: Vacation                     # save + every optional
       target: 2000
       saved: 500.00 as of 2026-12-13
-    - invest: Retirement                 # no target; takes the rest
+    - invest: Retirement                 # takes the rest, unless it has a target
       saved: 12000.00 as of 2026-12-13
       return: 4%                         # after inflation
+      target: 200000                     # optional: stop here, and see the date it is met
 
   every:   week on fri | week on mon, thu | 2 weeks from <date> | month on 1, 15 |
            month on last | 3 months from <date> | year on 04-15 | 2 years from <date>

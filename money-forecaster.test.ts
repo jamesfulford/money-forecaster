@@ -392,6 +392,73 @@ describe("priorities", () => {
     expect(card.following_priorities < card.as_written).toBe(true);
   });
 
+  describe("an invest with a target", () => {
+    const nest = (target: number, extra = "") =>
+      lines(
+        "checking: 2000 as of 2026-12-13",
+        "set_aside: 0",
+        "income:",
+        "  Pay: { amount: 1000, every: week on fri }",
+        "priorities:",
+        "  - invest: Nest egg",
+        "    saved: 0 as of 2026-12-13",
+        "    return: 0%",
+        `    target: ${target}`,
+        "  - goal: Trip",
+        "    target: 1000",
+        "    saved: 0 as of 2026-12-13",
+        extra,
+      );
+    const dates = (file: string) =>
+      Object.fromEntries(forecaster(file).project().finish_dates.map((f: { name: string; following_priorities: string }) => [f.name, f.following_priorities]));
+
+    test("stops at the target, says when it is met, and lets later priorities have the rest", () => {
+      const r = forecaster(nest(5000)).project("--verbose");
+      expect(r.finish_dates.map((f: { name: string }) => f.name)).toEqual(["Nest egg", "Trip"]);
+      expect(dates(nest(5000))).toEqual({ "Nest egg": "2027-01-01", Trip: "2027-01-08" });
+      expect(r.suggestions.filter((t: { to: string }) => t.to === "Nest egg").reduce((a: number, t: { amount: number }) => a + t.amount, 0)).toBe(5000);
+      expect(forecaster(nest(5000)).run("project").stderr).not.toContain("takes all spare money");
+    });
+
+    test("a date past the view still shows, by looking further", () => {
+      const r = forecaster(nest(100000)).project();
+      const f = r.finish_dates.find((d: { name: string }) => d.name === "Nest egg");
+      expect(f.following_priorities > r.view_ends).toBe(true);
+      expect(r.dates_looked_until > r.view_ends).toBe(true);
+    });
+
+    test("today's free money on it reads like a goal, not a worth", () => {
+      const out = forecaster(nest(5000)).run("project").stdout;
+      expect(out).toContain("Brings it to 2,000 of 5,000");
+      expect(out).not.toContain("undefined");
+      expect(out).not.toContain("NaN");
+    });
+
+    test("a goal that cannot be met in 30 years says so", () => {
+      const r = forecaster(nest(100000000)).project();
+      expect(r.finish_dates[0].following_priorities).toBeNull();
+      expect(forecaster(nest(100000000)).run("project").stdout).toMatch(/Nest egg .* after \w{3} \d+ 20\d\d/);
+    });
+
+    test("interest alone can meet it, with no money moved", () => {
+      const file = lines(
+        "checking: 0 as of 2026-12-13",
+        "set_aside: 0",
+        "income:",
+        "  Pay: { amount: 1000, on: 2027-06-01 }",
+        "priorities:",
+        "  - invest: Nest egg",
+        "    saved: 990 as of 2026-12-13",
+        "    return: 100%",
+        "    target: 1000",
+      );
+      const r = forecaster(file).project();
+      const f = r.finish_dates[0];
+      expect(f.following_priorities < "2027-01-31").toBe(true);
+      expect(r.suggestions).toEqual([]);
+    });
+  });
+
   test("compares what putting today's free money on each item does", () => {
     const options = forecaster(PRIORITIES).project().options_for_free_money;
     const card = options.find((o: { toward: string }) => o.toward === "Card");

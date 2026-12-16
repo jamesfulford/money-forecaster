@@ -79,7 +79,8 @@ A card carrying a balance is a `debt` in `priorities`, with `apr` and `pay`. Do 
 |---|---|
 | How much can I spend? | `project` |
 | Why is that number so low? | `explain` |
-| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last; "last" means just above any `invest` entry, which takes all that is left. `saved` money is already spoken for: if the user wants to use some for X, ask which priority it comes from, lower that `saved` and put it on X. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
+| When will I have $X saved? | An `invest` entry with `target: X`, its current `saved` and `return`. Its date under "Finish dates" is when, following the priorities above it. With no `target`, an `invest` just takes what is left and never finishes. |
+| Can I afford X, and when? | Copy the file and add X to `priorities` as a goal (`target`, `saved: 0.00 as of` today) where the user would rank it. Run `project -f copy.yaml`: its finish date under "Following priorities" is when, and comparing the other dates with the real file shows what it delays. Ask where it ranks, or show first and last; "last" means just above any `invest` entry with no target, which takes all that is left. `saved` money is already spoken for: if the user wants to use some for X, ask which priority it comes from, lower that `saved` and put it on X. With no other priorities in mind, "When more money frees up" already shows the date `free` reaches X. |
 | What if ...? | Ask when the change starts. Copy the file beside the original as `whatif-<what>.yaml`, edit the copy, run `project -f` on it and compare with the real file. Leave the real file alone, and delete the copy afterwards unless the user wants it. |
 | How does this look in 20 years? | `project --years 20` |
 
@@ -174,7 +175,7 @@ Name them by the date they were taken. To compare, read an earlier `.json` again
 | Compare | Field |
 |---|---|
 | Debt-free day | `debt_free.following_priorities` and `.as_written` |
-| Goal and fund dates | `finish_dates` |
+| Goal, fund and targeted-invest dates | `finish_dates`. When a date is past the view, the tool looks further, up to 30 years. |
 | Spare money | `free_today` |
 | Trouble ahead | `shortfall.below_set_aside_on`, `below_zero_on` |
 
