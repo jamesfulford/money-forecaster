@@ -351,7 +351,7 @@ describe("priorities", () => {
 
   test("names the debt-free day, when the last debt is gone", () => {
     const app = forecaster(PRIORITIES);
-    expect(app.project().debt_free).toEqual({ following_priorities: TODAY, as_written: "2030-12-20" });
+    expect(app.project().debt_free).toEqual({ following_priorities: TODAY, as_written: "2030-12-20", delay_days_per_100_a_month: null });
     expect(app.run("project").stdout).toContain("★ DEBT-FREE DAY: Dec 13 2026 (today)");
     expect(forecaster(BASIC).project().debt_free).toBeUndefined();
   });
@@ -456,6 +456,35 @@ describe("priorities", () => {
       const f = r.finish_dates[0];
       expect(f.following_priorities < "2027-01-31").toBe(true);
       expect(r.suggestions).toEqual([]);
+    });
+  });
+
+  describe("what extra spending costs", () => {
+    // 1,000 a week toward a 50,000 goal: about 50 weeks. 100 a month is about 23 a week,
+    // so about 23 x 50 / 1,000 = 1.15 weeks of delay.
+    const saving = lines(
+      "checking: 0 as of 2026-12-13",
+      "set_aside: 0",
+      "income:",
+      "  Pay: { amount: 1000, every: week on fri }",
+      "priorities:",
+      "  - goal: Car",
+      "    target: 50000",
+      "    saved: 0 as of 2026-12-13",
+    );
+
+    test("says how much later each date lands per extra 100 a month", () => {
+      const car = forecaster(saving).project().finish_dates[0];
+      expect(car.delay_days_per_100_a_month).toBeGreaterThanOrEqual(6);
+      expect(car.delay_days_per_100_a_month).toBeLessThanOrEqual(11);
+      expect(forecaster(saving).run("project").stdout).toMatch(/Car .* 1 week later/);
+    });
+
+    test("leaves out what is already met, and is not shown when nothing is free", () => {
+      const done = forecaster(PRIORITIES).project().finish_dates.find((f: { name: string }) => f.name === "Starter");
+      expect(done.delay_days_per_100_a_month).toBeNull();
+      const broke = forecaster(saving.replace("amount: 1000", "amount: 10").replace("income:", "expenses:\n  Rent: { amount: 500, every: week on mon }\nincome:")).project();
+      expect(broke.finish_dates.every((f: { delay_days_per_100_a_month: number | null }) => f.delay_days_per_100_a_month === null)).toBe(true);
     });
   });
 

@@ -84,10 +84,10 @@ EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)
 
 FINISH DATES
 
-            As written                        Following priorities
-  Starter   nothing scheduled                 Dec 13 2026 (today)
-  Card      Dec 20 2030 (in 4 years)          Dec 13 2026 (today)
-  Trip      Aug 2 2028 (in 1 year 7 months)   Feb 1 2027 (in 1 month 19 days)
+            As written                        Following priorities              Each extra 100/month of spending
+  Starter   nothing scheduled                 Dec 13 2026 (today)               -
+  Card      Dec 20 2030 (in 4 years)          Dec 13 2026 (today)               -
+  Trip      Aug 2 2028 (in 1 year 7 months)   Feb 1 2027 (in 1 month 19 days)   1 week later
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 

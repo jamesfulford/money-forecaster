@@ -90,11 +90,11 @@ EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)
 
 FINISH DATES
 
-             As written                        Following priorities
-  Starter    nothing scheduled                 Dec 13 2026 (today)
-  Used car   nothing scheduled                 Feb 1 2027 (in 1 month 19 days)
-  Card       Dec 20 2030 (in 4 years)          Jun 1 2027 (in 5 months 19 days)
-  Trip       Aug 2 2028 (in 1 year 7 months)   Jul 1 2027 (in 6 months 18 days)
+             As written                        Following priorities               Each extra 100/month of spending
+  Starter    nothing scheduled                 Dec 13 2026 (today)                -
+  Used car   nothing scheduled                 Feb 1 2027 (in 1 month 19 days)    3 weeks later
+  Card       Dec 20 2030 (in 4 years)          Jun 1 2027 (in 5 months 19 days)   4 weeks later
+  Trip       Aug 2 2028 (in 1 year 7 months)   Jul 1 2027 (in 6 months 18 days)   6 weeks later
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
@@ -103,6 +103,7 @@ SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
   ★ DEBT-FREE DAY: Jun 1 2027 (in 5 months 19 days)
     With only scheduled payments: Dec 20 2030 (in 4 years)
+    Each extra 100 a month of spending makes it 4 weeks later
 
   Dec 13 2026   today                 put   500 toward Starter    (fills it)
   Dec 13 2026   today                 put 3,400 toward Used car

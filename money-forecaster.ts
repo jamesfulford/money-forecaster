@@ -935,6 +935,13 @@ function limitedBy(model: Model, p: ReturnType<typeof prepare>, today: Day) {
   return { date: iso(today + d), by, biggest_cost_before };
 }
 
+/** A made-up expense of `amount` on the 1st of every month, for measuring what spending costs. */
+const extraSpending = (amount: number): Item => ({
+  name: "(extra spending)", kind: "expense", node: { kind: "scalar", value: null, line: 0, end: 0 }, amount, inEmergencyFund: false,
+  skip: new Set(), change: new Map(), move: new Map(), apr: 0, growth: 0,
+  schedule: { type: "every", unit: "month", n: 1, weekdays: [], monthDays: [1], month: 0 },
+});
+
 const monthsBetween = (from: Day, to: Day) => Math.round((to - from) / 30.44);
 
 function project(model: Model, o: Options) {
@@ -1047,6 +1054,33 @@ function project(model: Model, o: Options) {
     ? { following_priorities: downward ? null : lastPayoff(dates.sim.states, dates.end), as_written: lastPayoff(written.states, p.farEnd), not_counting: mortgages.length ? mortgages : undefined }
     : undefined;
 
+  // What each extra 100 a month of spending costs in time: add a monthly expense, replan, and
+  // see how much later each date lands. A big test amount, scaled down, keeps whole-week steps
+  // from distorting the answer.
+  const delays = new Map<string, number>();
+  let debtDelay: number | undefined;
+  const before = (i: Item) => dates.sim.states.get(i)!.finished;
+  const wanted = goals.filter((i) => before(i) !== undefined && before(i)! > today && before(i)! <= dates.end);
+  const debtBefore = debtFree?.following_priorities ? parseDate(debtFree.following_priorities) : undefined;
+  if (!downward && (wanted.length || debtBefore !== undefined && debtBefore > today)) {
+    const years = Math.min(30, Math.ceil((dates.end - today) / 365) + 2);
+    for (const test of [300, 100]) {
+      const m = { ...model, items: [...model.items, extraSpending(test)] };
+      const q = prepare(m, today, years);
+      const sim = followPriorities(m, today, q.near, q.viewEnd, q.cashEnd).sim;
+      const per100 = (a: Day, b: Day) => Math.max(0, ((b - a) * 100) / test);
+      for (const i of wanted) {
+        const after = sim.states.get(i)?.finished;
+        if (after !== undefined && after <= q.viewEnd && !delays.has(i.name)) delays.set(i.name, per100(before(i)!, after));
+      }
+      if (debtBefore !== undefined && debtBefore > today && debtDelay === undefined) {
+        const after = lastPayoff(sim.states, q.viewEnd);
+        if (after !== null) debtDelay = per100(debtBefore, parseDate(after)!);
+      }
+      if (wanted.every((i) => delays.has(i.name))) break;
+    }
+  }
+
   // A transfer that finishes an item also cancels the payments that would have followed.
   const suggestions = plan.transfers.map((t, i) => {
     const row = { date: iso(t.date), amount: t.amount, to: t.item.name };
@@ -1098,8 +1132,8 @@ function project(model: Model, o: Options) {
     },
     emergency_costs: covered.length ? [1, 3, 6, 12].map((months) => ({ months, cost: emergencyCost(model, today, months) })) : [],
     emergency_fund_items: verbose ? covered : undefined,
-    finish_dates: finishDates,
-    debt_free: debtFree,
+    finish_dates: finishDates.map((f) => ({ ...f, delay_days_per_100_a_month: delays.has(f.name) ? Math.round(delays.get(f.name)!) : null })),
+    debt_free: debtFree ? { ...debtFree, delay_days_per_100_a_month: debtDelay === undefined ? null : Math.round(debtDelay) } : undefined,
     suggestions: cap(suggestions, SUGGESTIONS),
     suggestions_hidden: suggestions.length - cap(suggestions, SUGGESTIONS).length,
     yearly,
@@ -1298,16 +1332,18 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
   );
 
   const beyond = `after ${niceISO(r.dates_looked_until)}`;
+  const costs = r.finish_dates.some((f) => f.delay_days_per_100_a_month !== null);
+  const later = (days: number | null) => (days === null ? "-" : days < 4 ? "under a week later" : `${days <= 84 ? plural(Math.round(days / 7), "week") : `${(days / 30.44).toFixed(1)} months`} later`);
   out.push(
     ...section(
       "FINISH DATES",
       r.finish_dates.length
         ? [...table([
-            ["", "As written", ...(r.free_today === null ? [] : ["Following priorities"])],
+            ["", "As written", ...(r.free_today === null ? [] : ["Following priorities", ...(costs ? ["Each extra 100/month of spending"] : [])])],
             ...r.finish_dates.map((f) => [
               f.name,
               f.as_written !== null ? when(f.as_written) : f.has_scheduled_payment ? "never" : "nothing scheduled",
-              ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : when(f.following_priorities)]),
+              ...(r.free_today === null ? [] : [f.following_priorities === null ? beyond : when(f.following_priorities), ...(costs ? [later(f.delay_days_per_100_a_month)] : [])]),
             ]),
           ]),
           ...(r.free_today === null ? [] : ["", "  As written: only scheduled payments. Following priorities: also acting on the suggestions below."]),
@@ -1326,6 +1362,7 @@ function renderProject(file: string, r: ReturnType<typeof project>["result"], fi
           : free.as_written === free.following_priorities
             ? "    The same day with only scheduled payments"
             : `    With only scheduled payments: ${when(free.as_written)}`,
+        ...(free.delay_days_per_100_a_month === null ? [] : [`    Each extra 100 a month of spending makes it ${later(free.delay_days_per_100_a_month)}`]),
         ...(r.suggestions.length ? [""] : []),
       ];
   const debtNames = new Set(r.finish_dates.filter((f) => f.type === "debt" && !free?.not_counting?.includes(f.name)).map((f) => f.name));
@@ -1605,6 +1642,9 @@ Words used:
   following priorities
              Also sending free money down the priorities list, each time more frees up.
              Those moves are only suggestions. Today's leave out income due today.
+  each extra 100/month
+             How much later a date lands if you spend 100 more a month. Scale it for
+             other amounts: a 15 a month subscription costs about a seventh as much.
 
 File format (amounts are positive; every balance carries its date):
 

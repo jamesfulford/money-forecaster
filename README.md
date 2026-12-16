@@ -31,6 +31,7 @@ The picture above and this text come from [example.yaml](example.yaml), with mad
 - Is the money in my checking account already spoken for?
 - When will I be debt free?
 - What if my rent goes up?
+- What does an extra $100 a month of spending cost me, in weeks?
 
 ## Install
 

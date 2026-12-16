@@ -30,6 +30,9 @@ Words used:
   following priorities
              Also sending free money down the priorities list, each time more frees up.
              Those moves are only suggestions. Today's leave out income due today.
+  each extra 100/month
+             How much later a date lands if you spend 100 more a month. Scale it for
+             other amounts: a 15 a month subscription costs about a seventh as much.
 
 File format (amounts are positive; every balance carries its date):
 

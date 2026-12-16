@@ -141,10 +141,10 @@ EMERGENCY FUND: WHAT IT WOULD COVER   (items marked in_emergency_fund only)
 
 FINISH DATES
 
-              As written                         Following priorities
-  Emergency   nothing scheduled                  Mar 1 2027 (in 2 months 16 days)
-  Car loan    Apr 25 2028 (in 1 year 4 months)   Apr 1 2027 (in 3 months 19 days)
-  Vacation    Mar 2 2028 (in 1 year 2 months)    Apr 15 2027 (in 4 months 2 days)
+              As written                         Following priorities               Each extra 100/month of spending
+  Emergency   nothing scheduled                  Mar 1 2027 (in 2 months 16 days)   under a week later
+  Car loan    Apr 25 2028 (in 1 year 4 months)   Apr 1 2027 (in 3 months 19 days)   1 week later
+  Vacation    Mar 2 2028 (in 1 year 2 months)    Apr 15 2027 (in 4 months 2 days)   1 week later
 
   As written: only scheduled payments. Following priorities: also acting on the suggestions below.
 
@@ -153,6 +153,7 @@ SUGGESTIONS: WHERE TO PUT FREE MONEY, AND WHEN
 
   ★ DEBT-FREE DAY: Apr 1 2027 (in 3 months 19 days)
     With only scheduled payments: Apr 25 2028 (in 1 year 4 months)
+    Each extra 100 a month of spending makes it 1 week later
 
   Dec 13 2026   today                  put    2,115 toward Emergency
   Jan 15 2027   in 1 month 2 days      put      555 toward Emergency
