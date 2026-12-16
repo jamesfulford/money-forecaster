@@ -2,6 +2,12 @@
 
 Personal finance forecaster: how much of your checking is free to spend, and when you'll be debt free.
 
+![Most budget tools look at the past. money-forecaster looks at the future: your free money today, and your debt-free day.](docs/hero.png)
+
+## Looks ahead, not back
+
+Most budget tools show where your money went. money-forecaster shows where it is going: what your paychecks, bills and debts will do to your balance over the next months and years, how much of today's balance is really free to spend, and the day you'll be debt free.
+
 It is a skill for AI agents. You describe your paychecks, bills, debts and savings goals, the agent keeps them in a YAML file, and the tool does the arithmetic.
 
 ```
@@ -17,7 +23,7 @@ It is a skill for AI agents. You describe your paychecks, bills, debts and savin
   Feb 1 2027    in 1 month 19 days    put 2,100 toward Emergency
 ```
 
-That is from [example.yaml](example.yaml), with made-up numbers.
+The picture above and this text come from [example.yaml](example.yaml), with made-up numbers.
 
 ## Questions it answers
 
